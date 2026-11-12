@@ -3,7 +3,7 @@ project: Expify
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-11-04
+updated: 2026-11-12
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -39,7 +39,7 @@ The user cannot easily see where their spending goes: the only source is the ban
 
 | ID   | Change ID                 | Outcome (user can …)                                                                 | Prerequisites | PRD refs                    | Status   |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------ | ------------- | --------------------------- | -------- |
-| F-01 | extraction-provider-spike | (foundation) an AI vision provider is chosen and proven against the 10 s / 90% targets | —             | NFR latency, NFR accuracy   | in-progress |
+| F-01 | extraction-provider-spike | (foundation) an AI vision provider is chosen and proven against the 10 s / 90% targets | —             | NFR latency, NFR accuracy   | done |
 | S-01 | email-password-sign-in    | sign in with email and password and be refused on gated pages when signed out        | —             | FR-001                      | ready    |
 | S-02 | add-first-receipt         | upload a receipt photo, review and correct the extracted fields, and save it         | S-01, F-01    | FR-002, FR-003, FR-004, US-01 | proposed |
 | S-03 | monthly-category-view     | see the month's spending as a chart grouped by category, with a total               | S-02          | FR-005, FR-006, FR-007, US-01 | proposed |
@@ -80,7 +80,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Which provider meets the 10 s / 90% targets and keeps receipt photos private enough for the owner-only NFR? — Owner: user. Block: no (this foundation answers it).
 - **Risk:** Sequenced first because it is the riskiest assumption; if no provider meets the targets, the NFRs change before any capture UI is built, not after.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -167,3 +167,5 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Milestone History
 
 ## Done
+
+- **F-01: (foundation) an AI vision provider is chosen, its key is stored as an app secret, and a throwaway check on a handful of real receipt photos shows whether it returns store, date, items, categories, and total within 10 seconds with ≥ 90% of totals correct.** — Archived 2026-11-12 → `context/archive/2026-11-04-extraction-provider-spike/`. Lesson: —.

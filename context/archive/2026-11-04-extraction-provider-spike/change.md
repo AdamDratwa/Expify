@@ -1,10 +1,10 @@
 ---
 change_id: extraction-provider-spike
 title: Choose and prove the AI receipt extraction provider
-status: impl_reviewed
+status: archived
 created: 2026-11-04
 updated: 2026-11-12
-archived_at: null
+archived_at: 2026-11-12T19:31:44Z
 ---
 
 ## Notes
