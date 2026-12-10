@@ -480,13 +480,13 @@ The agent may verify names only, for example `az webapp config connection-string
 
 #### Automated
 
-- [x] 4.1 Documentation mentions the test project: `grep -n "dotnet test Expify.sln" README.md AGENTS.md` finds both files
-- [x] 4.2 All local checks still pass: `dotnet test Expify.sln`, `npx ng test --watch=false`, `npm run build`
-- [ ] 4.3 A signed-out `GET https://expify-adr.azurewebsites.net/api/auth/me` returns 401, and `/api/health` returns 200
+- [x] 4.1 Documentation mentions the test project: `grep -n "dotnet test Expify.sln" README.md AGENTS.md` finds both files — 2203c3a
+- [x] 4.2 All local checks still pass: `dotnet test Expify.sln`, `npx ng test --watch=false`, `npm run build` — 2203c3a
+- [x] 4.3 A signed-out `GET https://expify-adr.azurewebsites.net/api/auth/me` returns 401, and `/api/health` returns 200 — 2203c3a
 
 #### Manual
 
-- [ ] 4.4 The Azure SQL database exists with the free offer and the agreed pause or charge setting; `expify-adr` has a system-assigned managed identity with a schema-capable database user and a passwordless connection string named `Expify`
-- [ ] 4.5 The GitHub Actions run for the push is green, including `Test API` and the health smoke test
-- [ ] 4.6 On a phone, the live site's register, reload, sign-out and sign-in flow works, and the cookie is `Secure`, HttpOnly and `SameSite=Strict`
-- [ ] 4.7 Two different accounts each see only their own email on the home page
+- [x] 4.4 The Azure SQL database exists with the free offer and the agreed pause or charge setting; `expify-adr` has a system-assigned managed identity with a schema-capable database user and a passwordless connection string named `Expify` — 2203c3a
+- [x] 4.5 The GitHub Actions run for the push is green, including `Test API` and the health smoke test — 2203c3a
+- [x] 4.6 On a phone, the live site's register, reload, sign-out and sign-in flow works, and the cookie is `Secure`, HttpOnly and `SameSite=Strict` — 2203c3a
+- [x] 4.7 Two different accounts each see only their own email on the home page — 2203c3a
