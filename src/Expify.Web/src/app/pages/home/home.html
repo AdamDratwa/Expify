@@ -1,0 +1,5 @@
+<main class="page">
+  <h1 class="app-name">Expify</h1>
+  <p>Signed in as {{ user()?.email }}</p>
+  <button type="button" (click)="signOut()" [disabled]="pending()">Sign out</button>
+</main>

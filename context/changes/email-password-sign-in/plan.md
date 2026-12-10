@@ -449,32 +449,32 @@ The agent may verify names only, for example `az webapp config connection-string
 
 #### Automated
 
-- [x] 2.1 API builds: `dotnet build Expify.sln`
-- [x] 2.2 Integration tests pass against LocalDB: `dotnet test Expify.sln`
-- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
-- [x] 2.4 A signed-out `GET /api/auth/me` returns 401 with no `Location` header, and `/api/health` returns 200
-- [x] 2.5 The extraction endpoint is still reachable signed out in Development (`model=unknown` with a photo returns 400, not 401)
+- [x] 2.1 API builds: `dotnet build Expify.sln` — 520b0d6
+- [x] 2.2 Integration tests pass against LocalDB: `dotnet test Expify.sln` — 520b0d6
+- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none — 520b0d6
+- [x] 2.4 A signed-out `GET /api/auth/me` returns 401 with no `Location` header, and `/api/health` returns 200 — 520b0d6
+- [x] 2.5 The extraction endpoint is still reachable signed out in Development (`model=unknown` with a photo returns 400, not 401) — 520b0d6
 
 #### Manual
 
-- [x] 2.6 The GitHub Actions build job shows `Test API` passing against the SQL Server container (or the workflow change is accepted to be proven on the first push)
+- [x] 2.6 The GitHub Actions build job shows `Test API` passing against the SQL Server container (or the workflow change is accepted to be proven on the first push) — 520b0d6
 
 ### Phase 3: Angular sign-in shell
 
 #### Automated
 
-- [ ] 3.1 Frontend tests pass: `npx ng test --watch=false`
-- [ ] 3.2 Production build passes within budgets: `npm run build`
-- [ ] 3.3 Formatting is clean: `npx prettier --check .`
-- [ ] 3.4 API tests still pass: `dotnet test Expify.sln`
+- [x] 3.1 Frontend tests pass: `npx ng test --watch=false`
+- [x] 3.2 Production build passes within budgets: `npm run build`
+- [x] 3.3 Formatting is clean: `npx prettier --check .`
+- [x] 3.4 API tests still pass: `dotnet test Expify.sln`
 
 #### Manual
 
-- [ ] 3.5 Opening `http://localhost:4200/` while signed out lands on `/sign-in`
-- [ ] 3.6 Register a new account and land on home showing "Signed in as <email>"
-- [ ] 3.7 Reload keeps the session; Sign out lands on `/sign-in`, and `/` redirects back to `/sign-in`
-- [ ] 3.8 A wrong password, a duplicate email and a 9-character password each show the right message
-- [ ] 3.9 At a 360 px phone width all three pages are usable with no horizontal scroll, and the `expify.auth` cookie is HttpOnly and `SameSite=Strict`
+- [x] 3.5 Opening `http://localhost:4200/` while signed out lands on `/sign-in`
+- [x] 3.6 Register a new account and land on home showing "Signed in as <email>"
+- [x] 3.7 Reload keeps the session; Sign out lands on `/sign-in`, and `/` redirects back to `/sign-in`
+- [x] 3.8 A wrong password, a duplicate email and a 9-character password each show the right message
+- [x] 3.9 At a 360 px phone width all three pages are usable with no horizontal scroll, and the `expify.auth` cookie is HttpOnly and `SameSite=Strict`
 
 ### Phase 4: Production database and go-live
 
