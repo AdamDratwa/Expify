@@ -463,25 +463,25 @@ The agent may verify names only, for example `az webapp config connection-string
 
 #### Automated
 
-- [x] 3.1 Frontend tests pass: `npx ng test --watch=false`
-- [x] 3.2 Production build passes within budgets: `npm run build`
-- [x] 3.3 Formatting is clean: `npx prettier --check .`
-- [x] 3.4 API tests still pass: `dotnet test Expify.sln`
+- [x] 3.1 Frontend tests pass: `npx ng test --watch=false` — bf160ba
+- [x] 3.2 Production build passes within budgets: `npm run build` — bf160ba
+- [x] 3.3 Formatting is clean: `npx prettier --check .` — bf160ba
+- [x] 3.4 API tests still pass: `dotnet test Expify.sln` — bf160ba
 
 #### Manual
 
-- [x] 3.5 Opening `http://localhost:4200/` while signed out lands on `/sign-in`
-- [x] 3.6 Register a new account and land on home showing "Signed in as <email>"
-- [x] 3.7 Reload keeps the session; Sign out lands on `/sign-in`, and `/` redirects back to `/sign-in`
-- [x] 3.8 A wrong password, a duplicate email and a 9-character password each show the right message
-- [x] 3.9 At a 360 px phone width all three pages are usable with no horizontal scroll, and the `expify.auth` cookie is HttpOnly and `SameSite=Strict`
+- [x] 3.5 Opening `http://localhost:4200/` while signed out lands on `/sign-in` — bf160ba
+- [x] 3.6 Register a new account and land on home showing "Signed in as <email>" — bf160ba
+- [x] 3.7 Reload keeps the session; Sign out lands on `/sign-in`, and `/` redirects back to `/sign-in` — bf160ba
+- [x] 3.8 A wrong password, a duplicate email and a 9-character password each show the right message — bf160ba
+- [x] 3.9 At a 360 px phone width all three pages are usable with no horizontal scroll, and the `expify.auth` cookie is HttpOnly and `SameSite=Strict` — bf160ba
 
 ### Phase 4: Production database and go-live
 
 #### Automated
 
-- [ ] 4.1 Documentation mentions the test project: `grep -n "dotnet test Expify.sln" README.md AGENTS.md` finds both files
-- [ ] 4.2 All local checks still pass: `dotnet test Expify.sln`, `npx ng test --watch=false`, `npm run build`
+- [x] 4.1 Documentation mentions the test project: `grep -n "dotnet test Expify.sln" README.md AGENTS.md` finds both files
+- [x] 4.2 All local checks still pass: `dotnet test Expify.sln`, `npx ng test --watch=false`, `npm run build`
 - [ ] 4.3 A signed-out `GET https://expify-adr.azurewebsites.net/api/auth/me` returns 401, and `/api/health` returns 200
 
 #### Manual

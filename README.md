@@ -2,7 +2,7 @@
 
 Expify is a personal spending tracker built around receipts. You photograph a receipt, AI reads the store, date, items, categories and total, you check and correct the result, and the saved receipt shows up in a monthly breakdown of spending by category. You can set a monthly limit per category, and the app warns you when a category goes over it.
 
-> **Status:** early development. The repository holds the scaffolded API and frontend, deployed at <https://expify-adr.azurewebsites.net>. The features below are planned for the MVP and are not built yet.
+> **Status:** early development, deployed at <https://expify-adr.azurewebsites.net>. Email and password sign-in works; the other features below are planned for the MVP and are not built yet.
 
 ## MVP features
 
@@ -19,7 +19,9 @@ Out of scope for the MVP: natural-language questions about spending, email or pu
 
 | Part | Technology | Location |
 | --- | --- | --- |
-| Backend API | ASP.NET Core Web API, .NET 9 | [src/Expify.Api](src/Expify.Api) |
+| Backend API | ASP.NET Core Web API, .NET 9, ASP.NET Core Identity | [src/Expify.Api](src/Expify.Api) |
+| Database | EF Core 9 on SQL Server (LocalDB locally, Azure SQL in production) | [src/Expify.Api/Data](src/Expify.Api/Data) |
+| API tests | xUnit with `WebApplicationFactory` | [tests/Expify.Api.Tests](tests/Expify.Api.Tests) |
 | Frontend | Angular 22, SCSS, Vitest | [src/Expify.Web](src/Expify.Web) |
 | Hosting | Azure App Service (Linux B1, Poland Central), app `expify-adr` | <https://expify-adr.azurewebsites.net> |
 | CI/CD | GitHub Actions, deploy on push to `master` | [.github/workflows/deploy.yml](.github/workflows/deploy.yml) |
@@ -29,11 +31,14 @@ The reasoning behind these choices is in [context/foundation/tech-stack.md](cont
 ## Repository layout
 
 ```
-Expify.sln              Solution file (API project)
+Expify.sln              Solution file (API and API test projects)
 global.json             Pins the .NET SDK to 9.0.x
+.config/                Local .NET tool manifest (dotnet-ef)
 src/
   Expify.Api/           ASP.NET Core Web API
   Expify.Web/           Angular frontend
+tests/
+  Expify.Api.Tests/     API integration tests
 context/
   foundation/           Product and stack decisions (PRD, tech stack, shaping notes)
   changes/              Records of in-progress changes
@@ -46,6 +51,7 @@ context/
 
 - [.NET SDK 9.0](https://dotnet.microsoft.com/download/dotnet/9.0) (pinned in [global.json](global.json); later 9.0 feature bands also work)
 - [Node.js](https://nodejs.org/) with npm 11 (the frontend declares `npm@11.20.0`)
+- SQL Server LocalDB (`(localdb)\MSSQLLocalDB`), which ships with Visual Studio or the SQL Server Express installer
 
 ### Run the API
 
@@ -54,6 +60,19 @@ dotnet run --project src/Expify.Api
 ```
 
 The API listens on `http://localhost:5066` (the `http` launch profile). Use `--launch-profile https` to also serve `https://localhost:7091`. In Development, the OpenAPI document is available at `/openapi/v1.json`.
+
+On startup the API applies any pending EF Core migrations, so the first run creates the LocalDB database `Expify` with the Identity tables. The local connection string is in `src/Expify.Api/appsettings.Development.json`. Production reads the App Service connection string `Expify`; no production connection string is committed.
+
+Every endpoint requires a signed-in user unless it is marked `AllowAnonymous` (health, register and login are). Sign in through the frontend, or call `POST /api/auth/register` and `POST /api/auth/login`; the session is the `expify.auth` cookie.
+
+### Database migrations
+
+```bash
+dotnet tool restore
+dotnet dotnet-ef migrations add <Name> --project src/Expify.Api
+```
+
+`dotnet tool restore` installs the pinned `dotnet-ef` 9.0.x from [.config/dotnet-tools.json](.config/dotnet-tools.json). Migrations live in `src/Expify.Api/Data/Migrations` and apply at the next app start, locally and in production. Keep them additive and forward-compatible: a failing migration stops the app, and EF Core does not roll schema back.
 
 ### Run the frontend
 
@@ -70,12 +89,14 @@ Open `http://localhost:4200`. The dev server forwards requests under `/api` to t
 | Task | Command |
 | --- | --- |
 | Build the API | `dotnet build Expify.sln` |
+| API integration tests | `dotnet test Expify.sln` |
 | Build the frontend | `npm run build` (in `src/Expify.Web`; output in `dist/`) |
 | Frontend unit tests | `npm test` (in `src/Expify.Web`) |
+| Check frontend formatting | `npx prettier --check .` (in `src/Expify.Web`) |
 | Check API packages for vulnerabilities | `dotnet list Expify.sln package --vulnerable --include-transitive` |
 | Check frontend packages for vulnerabilities | `npm audit` (in `src/Expify.Web`) |
 
-The API has no test project yet.
+The API tests create a throwaway database `Expify_Test_<guid>` on LocalDB for each run and drop it afterwards. To use another SQL Server, set `EXPIFY_TEST_SQL` to a connection string for that server (the tests replace any database name); CI does this with a SQL Server container.
 
 ## Deploy
 
