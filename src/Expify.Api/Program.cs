@@ -1,6 +1,9 @@
+using Expify.Api.Data;
 using Expify.Api.Extraction;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +23,26 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
+// Development reads LocalDB from appsettings.Development.json; production reads the App Service
+// connection string named Expify (passwordless, managed identity). Fail at startup, not on first query.
+var connectionString = builder.Configuration.GetConnectionString("Expify");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "The database connection string is missing. Set ConnectionStrings:Expify (App Service connection string 'Expify').");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+
+// Identity's user store and sign-in manager only; cookie authentication, password and lockout
+// rules are configured with the auth endpoints.
+builder.Services.AddIdentityCore<AppUser>()
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager();
+// SignInManager depends on the authentication scheme provider; Development validates the container
+// at Build(), so register the core authentication services now. No scheme or middleware yet.
+builder.Services.AddAuthentication();
+
 // The receipt extraction spike is Development-only: production neither binds nor needs these settings.
 if (builder.Environment.IsDevelopment())
 {
@@ -31,6 +54,13 @@ if (builder.Environment.IsDevelopment())
 }
 
 var app = builder.Build();
+
+// Apply pending migrations once, before the app starts listening, in every environment.
+// EF design-time tools stop the host at Build(), so `dotnet ef` never reaches this.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 app.UseForwardedHeaders();
 

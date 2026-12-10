@@ -3,7 +3,7 @@ project: Expify
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-11-12
+updated: 2026-12-10
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -40,7 +40,7 @@ The user cannot easily see where their spending goes: the only source is the ban
 | ID   | Change ID                 | Outcome (user can …)                                                                 | Prerequisites | PRD refs                    | Status   |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------ | ------------- | --------------------------- | -------- |
 | F-01 | extraction-provider-spike | (foundation) an AI vision provider is chosen and proven against the 10 s / 90% targets | —             | NFR latency, NFR accuracy   | done |
-| S-01 | email-password-sign-in    | sign in with email and password and be refused on gated pages when signed out        | —             | FR-001                      | ready    |
+| S-01 | email-password-sign-in    | sign in with email and password and be refused on gated pages when signed out        | —             | FR-001                      | in-progress |
 | S-02 | add-first-receipt         | upload a receipt photo, review and correct the extracted fields, and save it         | S-01, F-01    | FR-002, FR-003, FR-004, US-01 | proposed |
 | S-03 | monthly-category-view     | see the month's spending as a chart grouped by category, with a total               | S-02          | FR-005, FR-006, FR-007, US-01 | proposed |
 | S-04 | category-monthly-limits   | set a monthly limit per category and see a warning next to any category over it     | S-03          | FR-009                      | proposed |
@@ -95,7 +95,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - How does an account come into existence — self-registration or one account created by hand? The PRD names only sign-in. — Owner: user. Block: no (plan the smallest option that supports multiple isolated accounts).
 - **Risk:** Comes before capture because every receipt must belong to an owner from the first save; this is also the first slice to bring in persistent data, so it settles the data store in the smallest possible scope.
-- **Status:** ready
+- **Status:** in-progress
 
 ### S-02: Upload, review, and save a receipt
 
