@@ -1,0 +1,63 @@
+using Expify.Api.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Expify.Api.Tests;
+
+// Hosts the API against its own SQL Server database for one test run. EXPIFY_TEST_SQL points at the
+// server (CI: a SQL Server container); without it, LocalDB. Startup migration creates the database,
+// and DisposeAsync deletes it.
+//
+// The environment is "Testing", so the cookie is Secure (as in production) and clients must use an
+// https base address; see CreateApiClient.
+public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private const string LocalDbServer =
+        @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+
+    public ExpifyApiFactory()
+    {
+        var server = Environment.GetEnvironmentVariable("EXPIFY_TEST_SQL");
+        var builder = new SqlConnectionStringBuilder(string.IsNullOrWhiteSpace(server) ? LocalDbServer : server)
+        {
+            InitialCatalog = $"Expify_Test_{Guid.NewGuid():N}",
+        };
+        ConnectionString = builder.ConnectionString;
+        DatabaseName = builder.InitialCatalog;
+    }
+
+    public string ConnectionString { get; }
+
+    public string DatabaseName { get; }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        // UseSetting is visible to the top-level ConnectionStrings:Expify read in Program.cs.
+        builder.UseSetting("ConnectionStrings:Expify", ConnectionString);
+    }
+
+    // HTTPS so the Secure cookie is stored and sent back; no auto-redirect so a 401 is never hidden
+    // behind a followed redirect.
+    public static HttpClient CreateApiClient(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = true,
+            AllowAutoRedirect = false,
+        });
+
+    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        using (var scope = Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
+        }
+
+        await base.DisposeAsync();
+    }
+}

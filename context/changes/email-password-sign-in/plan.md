@@ -435,29 +435,29 @@ The agent may verify names only, for example `az webapp config connection-string
 
 #### Automated
 
-- [x] 1.1 API builds: `dotnet build Expify.sln`
-- [x] 1.2 The pinned tool resolves: `dotnet tool restore` succeeds and `dotnet dotnet-ef --version` reports 9.0.x
-- [x] 1.3 No pending model changes: `dotnet dotnet-ef migrations has-pending-model-changes --project src/Expify.Api` reports none
-- [x] 1.4 Starting the API with the `http` profile creates the LocalDB database `Expify` with the `AspNetUsers` table, and `/api/health` returns 200
-- [x] 1.5 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
+- [x] 1.1 API builds: `dotnet build Expify.sln` — 9cce1fc
+- [x] 1.2 The pinned tool resolves: `dotnet tool restore` succeeds and `dotnet dotnet-ef --version` reports 9.0.x — 9cce1fc
+- [x] 1.3 No pending model changes: `dotnet dotnet-ef migrations has-pending-model-changes --project src/Expify.Api` reports none — 9cce1fc
+- [x] 1.4 Starting the API with the `http` profile creates the LocalDB database `Expify` with the `AspNetUsers` table, and `/api/health` returns 200 — 9cce1fc
+- [x] 1.5 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none — 9cce1fc
 
 #### Manual
 
-- [x] 1.6 The `Expify` database is visible in LocalDB with the Identity tables and `__EFMigrationsHistory`
+- [x] 1.6 The `Expify` database is visible in LocalDB with the Identity tables and `__EFMigrationsHistory` — 9cce1fc
 
 ### Phase 2: Auth API and integration tests
 
 #### Automated
 
-- [ ] 2.1 API builds: `dotnet build Expify.sln`
-- [ ] 2.2 Integration tests pass against LocalDB: `dotnet test Expify.sln`
-- [ ] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
-- [ ] 2.4 A signed-out `GET /api/auth/me` returns 401 with no `Location` header, and `/api/health` returns 200
-- [ ] 2.5 The extraction endpoint is still reachable signed out in Development (`model=unknown` with a photo returns 400, not 401)
+- [x] 2.1 API builds: `dotnet build Expify.sln`
+- [x] 2.2 Integration tests pass against LocalDB: `dotnet test Expify.sln`
+- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
+- [x] 2.4 A signed-out `GET /api/auth/me` returns 401 with no `Location` header, and `/api/health` returns 200
+- [x] 2.5 The extraction endpoint is still reachable signed out in Development (`model=unknown` with a photo returns 400, not 401)
 
 #### Manual
 
-- [ ] 2.6 The GitHub Actions build job shows `Test API` passing against the SQL Server container (or the workflow change is accepted to be proven on the first push)
+- [x] 2.6 The GitHub Actions build job shows `Test API` passing against the SQL Server container (or the workflow change is accepted to be proven on the first push)
 
 ### Phase 3: Angular sign-in shell
 

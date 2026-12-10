@@ -1,5 +1,7 @@
+using Expify.Api.Auth;
 using Expify.Api.Data;
 using Expify.Api.Extraction;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -34,14 +36,61 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
-// Identity's user store and sign-in manager only; cookie authentication, password and lockout
-// rules are configured with the auth endpoints.
-builder.Services.AddIdentityCore<AppUser>()
+// Identity's user store and sign-in manager. Passwords are length-based; five wrong passwords lock
+// the account for 15 minutes. The username is the email (set by the register endpoint).
+builder.Services.AddIdentityCore<AppUser>(options =>
+    {
+        options.Password.RequiredLength = 10;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredUniqueChars = 1;
+
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+
+        options.User.RequireUniqueEmail = true;
+    })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddSignInManager();
-// SignInManager depends on the authentication scheme provider; Development validates the container
-// at Build(), so register the core authentication services now. No scheme or middleware yet.
-builder.Services.AddAuthentication();
+
+// Identity's application cookie, configured for a JSON API.
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "expify.auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    // The dev proxy is plain HTTP; everywhere else the cookie is HTTPS-only.
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+    // Answer with status codes instead of redirecting to a login page: fetch would follow the
+    // redirect to the SPA's index.html and see 200.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
+// Every endpoint requires a signed-in user unless it is explicitly marked AllowAnonymous.
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 // The receipt extraction spike is Development-only: production neither binds nor needs these settings.
 if (builder.Environment.IsDevelopment())
@@ -67,7 +116,7 @@ app.UseForwardedHeaders();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     // Swagger UI is a local testing aid only; never served in Production.
     app.UseSwagger();
     app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Expify API V1"));
@@ -79,8 +128,15 @@ app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+// After static files, so the SPA's own files stay public; before the endpoints they protect.
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
-    .WithName("GetHealth");
+    .WithName("GetHealth")
+    .AllowAnonymous();
+
+app.MapAuthEndpoints();
 
 // Extraction spike endpoint: mapped only in Development, before the /api fallback,
 // so production answers 404 for it.
@@ -90,14 +146,20 @@ if (app.Environment.IsDevelopment())
         .WithName("DevExtractReceipt")
         // Reject the body while it streams in: 10 MB photo + 64 KB for multipart framing.
         .WithMetadata(new RequestSizeLimitAttribute(10 * 1024 * 1024 + 64 * 1024))
-        .DisableAntiforgery();
+        .DisableAntiforgery()
+        // tools/extraction-spike/run-spike.ps1 calls it without a cookie.
+        .AllowAnonymous();
 }
 
-// Unknown /api routes return 404 instead of falling through to the SPA.
-app.MapFallback("/api/{**rest}", () => Results.NotFound());
+// Unknown /api routes return 404 instead of falling through to the SPA (anonymous, so a signed-out
+// caller sees 404, not 401).
+app.MapFallback("/api/{**rest}", () => Results.NotFound())
+    .AllowAnonymous();
 
-// Every other unmatched route serves the SPA so Angular deep links work.
-app.MapFallbackToFile("index.html");
+// Every other unmatched route serves the SPA so Angular deep links work. The app shell is public;
+// the data behind /api is not.
+app.MapFallbackToFile("index.html")
+    .AllowAnonymous();
 
 app.Run();
 
@@ -185,3 +247,6 @@ static async Task<IResult> ExtractReceiptAsync(
         return Results.Problem(ex.Message, statusCode: StatusCodes.Status502BadGateway);
     }
 }
+
+// Lets WebApplicationFactory<Program> in tests/Expify.Api.Tests see the entry point.
+public partial class Program;
