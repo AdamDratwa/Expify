@@ -63,7 +63,7 @@ The API listens on `http://localhost:5066` (the `http` launch profile). Use `--l
 
 On startup the API applies any pending EF Core migrations, so the first run creates the LocalDB database `Expify` with the Identity tables. The local connection string is in `src/Expify.Api/appsettings.Development.json`. Production reads the App Service connection string `Expify`; no production connection string is committed.
 
-Every endpoint requires a signed-in user unless it is marked `AllowAnonymous` (health, register and login are). Sign in through the frontend, or call `POST /api/auth/register` and `POST /api/auth/login`; the session is the `expify.auth` cookie.
+Every endpoint requires a signed-in user unless it is marked `AllowAnonymous`. The anonymous ones are health, register, login, the `/api` 404 fallback and the SPA itself, plus, in Development only, the OpenAPI document and the extraction spike endpoint. Register and login together allow 10 requests per minute per client IP (`Auth:RateLimitPerMinute`). Sign in through the frontend, or call `POST /api/auth/register` and `POST /api/auth/login`; the session is the `expify.auth` cookie.
 
 ### Database migrations
 

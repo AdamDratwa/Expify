@@ -5,8 +5,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,7 +36,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "The database connection string is missing. Set ConnectionStrings:Expify (App Service connection string 'Expify').");
 }
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+// Retry transient faults: Azure SQL failovers, and error 40613 while a paused free-offer database
+// resumes (otherwise the startup migration throws and the app crash-loops).
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
 // Identity's user store and sign-in manager. Passwords are length-based; five wrong passwords lock
 // the account for 15 minutes. The username is the email (set by the register endpoint).
@@ -52,6 +57,9 @@ builder.Services.AddIdentityCore<AppUser>(options =>
         options.Lockout.AllowedForNewUsers = true;
 
         options.User.RequireUniqueEmail = true;
+        // The username is the email, so allow every character a valid address can contain
+        // (for example an apostrophe); the register endpoint validates the email format.
+        options.User.AllowedUserNameCharacters = string.Empty;
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddSignInManager();
@@ -90,6 +98,30 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
+});
+
+// Register and login are throttled per client IP (the forwarded address on App Service): this slows
+// password guessing across accounts and mass registration. Per-account lockout still applies.
+// Auth:RateLimitPerMinute (default 10) is read per request so tests can raise or lower it.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) => new ValueTask(
+        Results.Problem(AuthEndpoints.TooManyRequestsMessage, statusCode: StatusCodes.Status429TooManyRequests)
+            .ExecuteAsync(context.HttpContext));
+    options.AddPolicy(AuthEndpoints.RateLimitPolicy, httpContext =>
+    {
+        var permitLimit = httpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("Auth:RateLimitPerMinute", 10);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
 });
 
 // The receipt extraction spike is Development-only: production neither binds nor needs these settings.
@@ -131,6 +163,7 @@ app.UseStaticFiles();
 // After static files, so the SPA's own files stay public; before the endpoints they protect.
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
     .WithName("GetHealth")

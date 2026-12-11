@@ -37,6 +37,9 @@ public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseEnvironment("Testing");
         // UseSetting is visible to the top-level ConnectionStrings:Expify read in Program.cs.
         builder.UseSetting("ConnectionStrings:Expify", ConnectionString);
+        // Every test shares one server and one client address; keep the auth rate limit out of the way.
+        // Register_and_login_are_rate_limited_per_client lowers it again.
+        builder.UseSetting("Auth:RateLimitPerMinute", "1000");
     }
 
     // HTTPS so the Secure cookie is stored and sent back; no auto-redirect so a 401 is never hidden

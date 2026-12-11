@@ -1,7 +1,7 @@
 ---
 change_id: email-password-sign-in
 title: Email password sign in
-status: implemented
+status: impl_reviewed
 created: 2026-11-12
 updated: 2026-12-10
 archived_at: null

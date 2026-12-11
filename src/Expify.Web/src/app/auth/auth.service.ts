@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -20,11 +20,13 @@ export class AuthService {
   loadMe(): Promise<void> {
     this.meRequest ??= firstValueFrom(this.http.get<AuthUser>('/api/auth/me')).then(
       (user) => this.currentUser.set({ email: user.email }),
-      () => {
-        // 401 means signed out. Any other failure also leaves the user signed out,
-        // but is not cached so the next navigation retries.
+      (error: unknown) => {
+        // 401 means signed out, and that result is cached. Any other failure also leaves the
+        // user signed out, but is not cached so the next navigation retries.
         this.currentUser.set(null);
-        this.meRequest = null;
+        if (!(error instanceof HttpErrorResponse && error.status === 401)) {
+          this.meRequest = null;
+        }
       },
     );
     return this.meRequest;

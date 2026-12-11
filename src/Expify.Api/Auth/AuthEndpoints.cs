@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Expify.Api.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace Expify.Api.Auth;
 
@@ -15,13 +17,19 @@ public static class AuthEndpoints
     public const string DuplicateEmailMessage = "An account with this email already exists.";
     public const string InvalidCredentialsMessage = "Email or password is incorrect.";
     public const string LockedOutMessage = "Too many attempts. Try again in 15 minutes.";
+    public const string TooManyRequestsMessage = "Too many requests. Try again in a minute.";
+
+    // Rate-limiter policy for register and login (configured in Program.cs).
+    public const string RateLimitPolicy = "auth";
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth");
 
-        group.MapPost("/register", RegisterAsync).WithName("AuthRegister").AllowAnonymous();
-        group.MapPost("/login", LoginAsync).WithName("AuthLogin").AllowAnonymous();
+        group.MapPost("/register", RegisterAsync).WithName("AuthRegister").AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicy);
+        group.MapPost("/login", LoginAsync).WithName("AuthLogin").AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicy);
         group.MapPost("/logout", LogoutAsync).WithName("AuthLogout").RequireAuthorization();
         group.MapGet("/me", MeAsync).WithName("AuthMe").RequireAuthorization();
 
@@ -51,7 +59,18 @@ public static class AuthEndpoints
         }
 
         var user = new AppUser { UserName = email, Email = email };
-        var result = await userManager.CreateAsync(user, password);
+        IdentityResult result;
+        try
+        {
+            result = await userManager.CreateAsync(user, password);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Two registrations for the same email at once: both pass Identity's uniqueness check,
+            // and the unique username index rejects the second.
+            return Results.Problem(DuplicateEmailMessage, statusCode: StatusCodes.Status409Conflict);
+        }
+
         if (!result.Succeeded)
         {
             // The username is the email, so a taken email shows up as either error code.

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Expify.Api.Auth;
 using Expify.Api.Data;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -195,6 +196,29 @@ public class AuthApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApiFac
         var response = await client.GetAsync("/api/auth/me");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_and_login_are_rate_limited_per_client()
+    {
+        await using var limitedFactory = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("Auth:RateLimitPerMinute", "3"));
+        using var client = ExpifyApiFactory.CreateApiClient(limitedFactory);
+
+        // Register and login share one budget per client.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(client, NewEmail(), Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(client, NewEmail(), Password)).StatusCode);
+        var shortPassword = await client.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = "short" });
+        Assert.Equal(HttpStatusCode.BadRequest, shortPassword.StatusCode);
+
+        var limitedLogin = await LoginAsync(client, NewEmail(), Password);
+        var limitedRegister = await client.PostAsJsonAsync("/api/auth/register", new { email = NewEmail(), password = Password });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limitedLogin.StatusCode);
+        Assert.Equal(AuthEndpoints.TooManyRequestsMessage, await ReadDetailAsync(limitedLogin));
+        Assert.Equal(HttpStatusCode.TooManyRequests, limitedRegister.StatusCode);
+        // Other endpoints are not throttled.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/health")).StatusCode);
     }
 
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.test";
