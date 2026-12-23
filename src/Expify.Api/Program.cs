@@ -1,6 +1,7 @@
 using Expify.Api.Auth;
 using Expify.Api.Data;
 using Expify.Api.Extraction;
+using Expify.Api.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -34,6 +35,25 @@ if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
         "The database connection string is missing. Set ConnectionStrings:Expify (App Service connection string 'Expify').");
+}
+
+// Receipt photos go to Azure Blob in production (managed identity) and to a local folder in
+// Development and tests. Like the connection string, fail at startup rather than on the first save.
+builder.Services.Configure<PhotoStorageOptions>(builder.Configuration.GetSection(PhotoStorageOptions.SectionName));
+var photoStorage = builder.Configuration.GetSection(PhotoStorageOptions.SectionName).Get<PhotoStorageOptions>();
+if (!string.IsNullOrWhiteSpace(photoStorage?.BlobServiceUri))
+{
+    builder.Services.AddSingleton<IReceiptPhotoStore, BlobReceiptPhotoStore>();
+}
+else if (!string.IsNullOrWhiteSpace(photoStorage?.LocalPath))
+{
+    builder.Services.AddSingleton<IReceiptPhotoStore, LocalFolderReceiptPhotoStore>();
+}
+else
+{
+    throw new InvalidOperationException(
+        "Photo storage is not configured. Set Storage:Photos:BlobServiceUri (App Service setting " +
+        "'Storage__Photos__BlobServiceUri') or, for local development, Storage:Photos:LocalPath.");
 }
 
 // Retry transient faults: Azure SQL failovers, and error 40613 while a paused free-offer database

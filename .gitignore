@@ -193,6 +193,9 @@ app.zip
 tools/extraction-spike/receipts/
 tools/extraction-spike/out/
 
+# Expify: receipt photos saved locally in Development (Storage:Photos:LocalPath; private, never committed)
+src/Expify.Api/App_Data/
+
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml

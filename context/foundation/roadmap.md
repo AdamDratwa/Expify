@@ -3,7 +3,7 @@ project: Expify
 version: 1
 status: draft
 created: 2026-11-04
-updated: 2026-12-11
+updated: 2026-12-23
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -41,7 +41,7 @@ The user cannot easily see where their spending goes: the only source is the ban
 | ---- | ------------------------- | ------------------------------------------------------------------------------------ | ------------- | --------------------------- | -------- |
 | F-01 | extraction-provider-spike | (foundation) an AI vision provider is chosen and proven against the 10 s / 90% targets | —             | NFR latency, NFR accuracy   | done |
 | S-01 | email-password-sign-in    | sign in with email and password and be refused on gated pages when signed out        | —             | FR-001                      | done |
-| S-02 | add-first-receipt         | upload a receipt photo, review and correct the extracted fields, and save it         | S-01, F-01    | FR-002, FR-003, FR-004, US-01 | proposed |
+| S-02 | add-first-receipt         | upload a receipt photo, review and correct the extracted fields, and save it         | S-01, F-01    | FR-002, FR-003, FR-004, US-01 | in-progress |
 | S-03 | monthly-category-view     | see the month's spending as a chart grouped by category, with a total               | S-02          | FR-005, FR-006, FR-007, US-01 | proposed |
 | S-04 | category-monthly-limits   | set a monthly limit per category and see a warning next to any category over it     | S-03          | FR-009                      | proposed |
 
@@ -109,7 +109,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - Are categories a fixed list the AI must choose from, or free text? (See Open Roadmap Question 6.) — Owner: user. Block: no (must be settled in this slice's plan; S-03 and S-04 inherit it).
   - What happens when extraction fails or a photo is unreadable? — Owner: user. Block: no.
 - **Risk:** This is the north star; it integrates the provider from F-01 with owner-scoped storage of photos and records, so a regression in either the 10 s budget or owner isolation shows up here first.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: See the month's spending by category
 

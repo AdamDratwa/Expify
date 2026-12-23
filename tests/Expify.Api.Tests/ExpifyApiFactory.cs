@@ -26,11 +26,15 @@ public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLif
         };
         ConnectionString = builder.ConnectionString;
         DatabaseName = builder.InitialCatalog;
+        PhotoFolder = Path.Combine(Path.GetTempPath(), $"expify-test-photos-{Guid.NewGuid():N}");
     }
 
     public string ConnectionString { get; }
 
     public string DatabaseName { get; }
+
+    // Startup requires a photo store; tests use the local-folder store in a per-run temp folder.
+    public string PhotoFolder { get; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -40,6 +44,7 @@ public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLif
         // Every test shares one server and one client address; keep the auth rate limit out of the way.
         // Register_and_login_are_rate_limited_per_client lowers it again.
         builder.UseSetting("Auth:RateLimitPerMinute", "1000");
+        builder.UseSetting("Storage:Photos:LocalPath", PhotoFolder);
     }
 
     // HTTPS so the Secure cookie is stored and sent back; no auto-redirect so a 401 is never hidden
@@ -62,5 +67,17 @@ public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLif
         }
 
         await base.DisposeAsync();
+
+        // Best effort: a leftover temp folder must not fail the run.
+        try
+        {
+            if (Directory.Exists(PhotoFolder))
+            {
+                Directory.Delete(PhotoFolder, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 }

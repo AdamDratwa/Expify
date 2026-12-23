@@ -12,9 +12,10 @@ public static class ExtractionPrompt
     /// <summary>Name sent with the JSON-schema response format.</summary>
     public const string SchemaName = "receipt_extraction";
 
-    // PROVISIONAL: this list is a placeholder for the spike only. Whether categories are a fixed
-    // list or free text is Open Roadmap Question 6, to be settled in the S-02 plan. Category
-    // accuracy is reported by the spike, not gated.
+    // FIXED: categories are this fixed list, not free text (Roadmap Open Question 6, decided in S-02).
+    // It is the single source for the prompt, the schema enum, save validation and the review form's
+    // dropdown. Saved receipt items store these values, so renaming or removing one needs a data
+    // migration for existing rows.
     public static readonly IReadOnlyList<string> Categories =
     [
         "groceries",
