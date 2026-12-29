@@ -1,9 +1,9 @@
 ---
 change_id: add-first-receipt
 title: Add first receipt
-status: implementing
+status: impl_reviewed
 created: 2026-12-11
-updated: 2026-12-23
+updated: 2026-12-29
 archived_at: null
 ---
 

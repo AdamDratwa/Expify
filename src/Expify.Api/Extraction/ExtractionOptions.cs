@@ -16,6 +16,9 @@ public sealed class ExtractionOptions
 
     public string BaseUrl { get; set; } = "https://openrouter.ai/api/v1";
 
+    /// <summary>Alias the production extract endpoint uses; it must be a key of <see cref="Models"/>.</summary>
+    public string DefaultModel { get; set; } = "gpt";
+
     /// <summary>Model alias (for example <c>claude</c>, <c>gpt</c>) to OpenRouter model slug.</summary>
     public Dictionary<string, string> Models { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

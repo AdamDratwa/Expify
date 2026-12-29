@@ -553,28 +553,28 @@ The agent may verify names only, for example `az webapp config appsettings list 
 
 #### Automated
 
-- [x] 1.1 API builds: `dotnet build Expify.sln`
-- [x] 1.2 No pending model changes: `dotnet dotnet-ef migrations has-pending-model-changes --project src/Expify.Api` reports none
-- [x] 1.3 Existing tests still pass: `dotnet test Expify.sln`
-- [x] 1.4 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
-- [x] 1.5 Starting the API with the `http` profile creates the `Receipts` and `ReceiptItems` tables in LocalDB `Expify`, and `/api/health` returns 200
+- [x] 1.1 API builds: `dotnet build Expify.sln` — 6486549
+- [x] 1.2 No pending model changes: `dotnet dotnet-ef migrations has-pending-model-changes --project src/Expify.Api` reports none — 6486549
+- [x] 1.3 Existing tests still pass: `dotnet test Expify.sln` — 6486549
+- [x] 1.4 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none — 6486549
+- [x] 1.5 Starting the API with the `http` profile creates the `Receipts` and `ReceiptItems` tables in LocalDB `Expify`, and `/api/health` returns 200 — 6486549
 
 #### Manual
 
-- [x] 1.6 The `Receipts` and `ReceiptItems` tables are visible in LocalDB with the expected columns, `decimal(10,2)` amounts and the `(UserId, PurchaseDate)` index
+- [x] 1.6 The `Receipts` and `ReceiptItems` tables are visible in LocalDB with the expected columns, `decimal(10,2)` amounts and the `(UserId, PurchaseDate)` index — 6486549
 
 ### Phase 2: Receipt API and integration tests
 
 #### Automated
 
-- [ ] 2.1 API builds: `dotnet build Expify.sln`
-- [ ] 2.2 All API tests pass, including the new receipt tests: `dotnet test Expify.sln`
-- [ ] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
-- [ ] 2.4 Signed out, `POST /api/receipts/extract` returns 401 and `/api/dev/receipts/extract?model=unknown` with a photo still returns 400
+- [x] 2.1 API builds: `dotnet build Expify.sln`
+- [x] 2.2 All API tests pass, including the new receipt tests: `dotnet test Expify.sln`
+- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
+- [x] 2.4 Signed out, `POST /api/receipts/extract` returns 401 and `/api/dev/receipts/extract?model=unknown` with a photo still returns 400
 
 #### Manual
 
-- [ ] 2.5 Signed in locally, extracting a real receipt returns fields within about 20 s with no model metadata, and saving it writes a photo under `App_Data/receipt-photos/<userId>/` and rows in LocalDB
+- [x] 2.5 Signed in locally, extracting a real receipt returns fields within about 20 s with no model metadata, and saving it writes a photo under `App_Data/receipt-photos/<userId>/` and rows in LocalDB
 
 ### Phase 3: Angular add-receipt flow
 

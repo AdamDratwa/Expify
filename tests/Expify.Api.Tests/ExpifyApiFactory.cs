@@ -1,8 +1,11 @@
 using Expify.Api.Data;
+using Expify.Api.Extraction;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Expify.Api.Tests;
 
@@ -45,7 +48,18 @@ public sealed class ExpifyApiFactory : WebApplicationFactory<Program>, IAsyncLif
         // Register_and_login_are_rate_limited_per_client lowers it again.
         builder.UseSetting("Auth:RateLimitPerMinute", "1000");
         builder.UseSetting("Storage:Photos:LocalPath", PhotoFolder);
+        // Likewise for the per-account extract limit; ReceiptApiTests lowers it for its own test.
+        builder.UseSetting("Receipts:ExtractPerMinute", "1000");
+        // No test calls OpenRouter.
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IReceiptExtractor>();
+            services.AddSingleton<IReceiptExtractor>(Extractor);
+        });
     }
+
+    // The extractor every host built from this factory uses (including WithWebHostBuilder copies).
+    public FakeReceiptExtractor Extractor { get; } = new();
 
     // HTTPS so the Secure cookie is stored and sent back; no auto-redirect so a 401 is never hidden
     // behind a followed redirect.

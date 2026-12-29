@@ -1,6 +1,7 @@
 using Expify.Api.Auth;
 using Expify.Api.Data;
 using Expify.Api.Extraction;
+using Expify.Api.Receipts;
 using Expify.Api.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -126,9 +128,16 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.OnRejected = (context, _) => new ValueTask(
-        Results.Problem(AuthEndpoints.TooManyRequestsMessage, statusCode: StatusCodes.Status429TooManyRequests)
-            .ExecuteAsync(context.HttpContext));
+    options.OnRejected = (context, _) =>
+    {
+        var policy = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var message = policy == ReceiptEndpoints.ExtractRateLimitPolicy
+            ? ReceiptEndpoints.TooManyExtractsMessage
+            : AuthEndpoints.TooManyRequestsMessage;
+        return new ValueTask(
+            Results.Problem(message, statusCode: StatusCodes.Status429TooManyRequests)
+                .ExecuteAsync(context.HttpContext));
+    };
     options.AddPolicy(AuthEndpoints.RateLimitPolicy, httpContext =>
     {
         var permitLimit = httpContext.RequestServices.GetRequiredService<IConfiguration>()
@@ -142,17 +151,35 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
             });
     });
+    // Receipt extraction calls a paid model, so it is throttled per signed-in account (the limiter
+    // runs after authorization, so every caller here has a user id).
+    // Receipts:ExtractPerMinute (default 6) is read per request so tests can raise or lower it.
+    options.AddPolicy(ReceiptEndpoints.ExtractRateLimitPolicy, httpContext =>
+    {
+        var permitLimit = httpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("Receipts:ExtractPerMinute", 6);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
 });
 
-// The receipt extraction spike is Development-only: production neither binds nor needs these settings.
-if (builder.Environment.IsDevelopment())
+// Receipt extraction through OpenRouter, in every environment. A missing key or model alias is not
+// checked here: the app still starts (tests and CI have no key), and the call fails with
+// ExtractionFailedException, which the endpoints map to 502.
+builder.Services.Configure<ExtractionOptions>(builder.Configuration.GetSection(ExtractionOptions.SectionName));
+builder.Services.AddHttpClient<IReceiptExtractor, OpenRouterReceiptExtractor>(client =>
 {
-    builder.Services.Configure<ExtractionOptions>(builder.Configuration.GetSection(ExtractionOptions.SectionName));
-    // Upper bound for one OpenRouter call; past it the adapter reports a 502. The replay script gives up
-    // at 60 s first, so during the spike a slow call shows up there as a client timeout.
-    builder.Services.AddHttpClient<IReceiptExtractor, OpenRouterReceiptExtractor>(client =>
-        client.Timeout = TimeSpan.FromSeconds(90));
-}
+    // Upper bound for one OpenRouter call; past it the adapter reports a 502.
+    client.Timeout = TimeSpan.FromSeconds(90);
+    // A receipt reply is a few KB; refuse to buffer anything near this size.
+    client.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+});
 
 var app = builder.Build();
 
@@ -190,6 +217,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
     .AllowAnonymous();
 
 app.MapAuthEndpoints();
+app.MapReceiptEndpoints();
 
 // Extraction spike endpoint: mapped only in Development, before the /api fallback,
 // so production answers 404 for it.
@@ -217,8 +245,8 @@ app.MapFallbackToFile("index.html")
 app.Run();
 
 // The form is read by hand (not bound as IFormFile) so a request without a multipart body gets a
-// 400 instead of a 415. The extractor is resolved at request time so the alias and key checks
-// run first and their 400/503 answers do not depend on the adapter.
+// 400 instead of a 415. The extractor (the same one the production endpoint uses) is resolved at
+// request time, after the alias and key checks, which give verbose 400/503 answers here.
 static async Task<IResult> ExtractReceiptAsync(
     HttpContext context,
     string? model,
@@ -282,11 +310,7 @@ static async Task<IResult> ExtractReceiptAsync(
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
-    var extractor = context.RequestServices.GetService<IReceiptExtractor>();
-    if (extractor is null)
-    {
-        return Results.Problem("No receipt extractor is registered.", statusCode: StatusCodes.Status503ServiceUnavailable);
-    }
+    var extractor = context.RequestServices.GetRequiredService<IReceiptExtractor>();
 
     try
     {

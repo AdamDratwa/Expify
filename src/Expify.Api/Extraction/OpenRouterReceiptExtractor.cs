@@ -1,8 +1,9 @@
+using System.Buffers;
+using System.Buffers.Text;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 
 namespace Expify.Api.Extraction;
@@ -31,13 +32,14 @@ public sealed class OpenRouterReceiptExtractor(HttpClient http, IOptions<Extract
             throw new ExtractionFailedException($"The OpenRouter key is not configured ({ExtractionOptions.ApiKeyPath}).");
         }
 
+        // The photo is held once; the request content base64-encodes it in chunks while it is sent.
         using var buffer = new MemoryStream();
         await image.CopyToAsync(buffer, ct);
-        var dataUri = $"data:{mediaType};base64,{Convert.ToBase64String(buffer.GetBuffer(), 0, (int)buffer.Length)}";
+        var photo = new ReadOnlyMemory<byte>(buffer.GetBuffer(), 0, (int)buffer.Length);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{settings.BaseUrl.TrimEnd('/')}/chat/completions")
         {
-            Content = new StringContent(BuildRequestBody(slug, dataUri).ToJsonString(), Encoding.UTF8, "application/json"),
+            Content = new ChatRequestContent(slug, mediaType, photo),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
         // Optional app attribution; a generic name only.
@@ -87,48 +89,113 @@ public sealed class OpenRouterReceiptExtractor(HttpClient http, IOptions<Extract
         }
     }
 
-    private static JsonObject BuildRequestBody(string slug, string dataUri) => new()
+    /// <summary>
+    /// The chat-completions request body, written without ever holding the whole JSON in memory.
+    /// <see cref="Utf8JsonWriter"/> writes everything up to the image URL (a few KB); the photo is
+    /// then base64-encoded chunk by chunk straight into the request stream, and the fixed closing
+    /// brackets follow. The image URL is the last value in the document so that it can be streamed.
+    /// </summary>
+    private sealed class ChatRequestContent : HttpContent
     {
-        ["model"] = slug,
-        ["messages"] = new JsonArray
+        // A multiple of 3, so every chunk but the last encodes without base64 padding.
+        private const int ChunkBytes = 48 * 1024;
+
+        // Closes image_url, the content item, the content array, the user message, messages, the root.
+        private static readonly byte[] Tail = "\"}}]}]}"u8.ToArray();
+
+        private readonly byte[] head;
+        private readonly ReadOnlyMemory<byte> photo;
+
+        public ChatRequestContent(string slug, string mediaType, ReadOnlyMemory<byte> photo)
         {
-            new JsonObject
+            this.photo = photo;
+            head = BuildHead(slug, mediaType);
+            Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken ct)
+        {
+            await stream.WriteAsync(head, ct);
+
+            var encoded = ArrayPool<byte>.Shared.Rent(Base64.GetMaxEncodedToUtf8Length(ChunkBytes));
+            try
             {
-                ["role"] = "system",
-                ["content"] = ExtractionPrompt.Instructions,
-            },
-            new JsonObject
-            {
-                ["role"] = "user",
-                ["content"] = new JsonArray
+                for (var offset = 0; offset < photo.Length; offset += ChunkBytes)
                 {
-                    new JsonObject
-                    {
-                        ["type"] = "image_url",
-                        ["image_url"] = new JsonObject { ["url"] = dataUri },
-                    },
-                },
-            },
-        },
-        ["response_format"] = new JsonObject
-        {
-            ["type"] = "json_schema",
-            ["json_schema"] = new JsonObject
+                    var count = Math.Min(ChunkBytes, photo.Length - offset);
+                    Base64.EncodeToUtf8(photo.Span.Slice(offset, count), encoded, out _, out var written);
+                    await stream.WriteAsync(encoded.AsMemory(0, written), ct);
+                }
+            }
+            finally
             {
-                ["name"] = ExtractionPrompt.SchemaName,
-                ["strict"] = true,
-                ["schema"] = ExtractionPrompt.Schema,
-            },
-        },
-        // Route only to backends that do not collect data and that honor every parameter
-        // (in particular the JSON-schema response format).
-        ["provider"] = new JsonObject
+                ArrayPool<byte>.Shared.Return(encoded);
+            }
+
+            await stream.WriteAsync(Tail, ct);
+        }
+
+        protected override bool TryComputeLength(out long length)
         {
-            ["data_collection"] = "deny",
-            ["require_parameters"] = true,
-        },
-        ["max_tokens"] = MaxTokens,
-    };
+            length = head.Length + (photo.Length + 2L) / 3 * 4 + Tail.Length;
+            return true;
+        }
+
+        // Everything before the base64 data, ending with the opening quote and the JSON-escaped
+        // "data:<type>;base64," prefix of the image URL.
+        private static byte[] BuildHead(string slug, string mediaType)
+        {
+            var output = new ArrayBufferWriter<byte>();
+            using (var writer = new Utf8JsonWriter(output))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("model", slug);
+
+                writer.WriteStartObject("response_format");
+                writer.WriteString("type", "json_schema");
+                writer.WriteStartObject("json_schema");
+                writer.WriteString("name", ExtractionPrompt.SchemaName);
+                writer.WriteBoolean("strict", true);
+                writer.WritePropertyName("schema");
+                ExtractionPrompt.Schema.WriteTo(writer);
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+
+                // Route only to backends that do not collect data and that honor every parameter
+                // (in particular the JSON-schema response format).
+                writer.WriteStartObject("provider");
+                writer.WriteString("data_collection", "deny");
+                writer.WriteBoolean("require_parameters", true);
+                writer.WriteEndObject();
+
+                writer.WriteNumber("max_tokens", MaxTokens);
+
+                writer.WriteStartArray("messages");
+                writer.WriteStartObject();
+                writer.WriteString("role", "system");
+                writer.WriteString("content", ExtractionPrompt.Instructions);
+                writer.WriteEndObject();
+                writer.WriteStartObject();
+                writer.WriteString("role", "user");
+                writer.WriteStartArray("content");
+                writer.WriteStartObject();
+                writer.WriteString("type", "image_url");
+                writer.WriteStartObject("image_url");
+                // The value is written by hand after this point; Flush (on dispose) does not validate.
+                writer.WritePropertyName("url");
+            }
+
+            var prefix = JsonEncodedText.Encode($"data:{mediaType};base64,").EncodedUtf8Bytes;
+            var head = new byte[output.WrittenCount + 1 + prefix.Length];
+            output.WrittenSpan.CopyTo(head);
+            head[output.WrittenCount] = (byte)'"';
+            prefix.CopyTo(head.AsSpan(output.WrittenCount + 1));
+            return head;
+        }
+    }
 
     private static ExtractedReceipt ParseResponse(string body, string modelAlias, string slug, long providerMs)
     {
