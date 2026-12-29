@@ -18,5 +18,15 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
   },
+  {
+    path: 'receipts/new',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/add-receipt/add-receipt').then((m) => m.AddReceipt),
+  },
+  {
+    path: 'receipts/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/receipt/receipt').then((m) => m.ReceiptPage),
+  },
   { path: '**', redirectTo: '' },
 ];

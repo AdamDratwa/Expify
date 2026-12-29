@@ -1,0 +1,195 @@
+<main class="page">
+  <h1 class="app-name">Expify</h1>
+  <h2>Add a receipt</h2>
+
+  <div aria-live="polite">
+    @if (step() === 'reading') {
+      <div class="state-panel">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Reading your receipt… this usually takes about 15 seconds</p>
+      </div>
+    }
+    @if (step() === 'failed') {
+      <div class="state-panel state-panel--failed">
+        <p>{{ failMessage() }}</p>
+      </div>
+    }
+  </div>
+
+  @switch (step()) {
+    @case ('pick') {
+      @if (pickError(); as message) {
+        <p class="form-errors" role="alert">{{ message }}</p>
+      }
+      <label class="photo-pick">
+        Choose a receipt photo
+        <input
+          class="visually-hidden"
+          type="file"
+          accept="image/*"
+          (change)="onPhotoChosen($event)"
+        />
+      </label>
+    }
+    @case ('failed') {
+      <div class="actions">
+        <button type="button" (click)="extract()">Try again</button>
+        <button type="button" class="button-secondary" (click)="chooseAnother()">
+          Choose another photo
+        </button>
+        <button type="button" class="button-secondary" (click)="enterManually()">
+          Enter it yourself
+        </button>
+      </div>
+    }
+  }
+
+  @if (step() === 'review' || step() === 'saving') {
+    @if (errors().length > 0) {
+      <ul class="form-errors" role="alert">
+        @for (message of errors(); track message) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    }
+    @if (categoriesFailed()) {
+      <p class="form-errors" role="alert">
+        The categories could not be loaded. Reload the page and try again.
+      </p>
+    }
+    @if (!isPln()) {
+      <p class="warning" role="alert">Only receipts in PLN can be saved.</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="field">
+        <label for="store">Store <span class="field-optional">(optional)</span></label>
+        <input id="store" type="text" formControlName="store" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="purchaseDate">Purchase date</label>
+        <input id="purchaseDate" type="date" formControlName="purchaseDate" required />
+        @if (form.controls.purchaseDate.touched && form.controls.purchaseDate.invalid) {
+          <p class="field-error">Enter the purchase date.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="total">Total (PLN)</label>
+        <input
+          id="total"
+          type="text"
+          inputmode="decimal"
+          formControlName="total"
+          autocomplete="off"
+          required
+        />
+        @if (form.controls.total.touched && form.controls.total.errors; as errors) {
+          <p class="field-error">
+            @if (errors['required']) {
+              Enter the total.
+            } @else if (errors['positive']) {
+              The total must be greater than 0.
+            } @else {
+              Enter an amount like 12,30.
+            }
+          </p>
+        }
+      </div>
+
+      <fieldset class="items" formArrayName="items">
+        <legend>Items</legend>
+        @for (item of items.controls; track item; let i = $index) {
+          <div class="item-row" [formGroupName]="i">
+            <div class="field item-name">
+              <label [for]="'item-name-' + i">Item {{ i + 1 }}</label>
+              <input
+                [id]="'item-name-' + i"
+                type="text"
+                formControlName="name"
+                autocomplete="off"
+              />
+              @if (item.controls.name.touched && item.controls.name.invalid) {
+                <p class="field-error">Enter the item name.</p>
+              }
+            </div>
+            <div class="field item-price">
+              <label [for]="'item-price-' + i">Price</label>
+              <input
+                [id]="'item-price-' + i"
+                type="text"
+                inputmode="decimal"
+                formControlName="price"
+                autocomplete="off"
+              />
+              @if (item.controls.price.touched && item.controls.price.errors; as errors) {
+                <p class="field-error">
+                  @if (errors['required']) {
+                    Enter the item price.
+                  } @else if (errors['nonZero']) {
+                    The item price cannot be 0.
+                  } @else {
+                    Enter an amount like 12,30.
+                  }
+                </p>
+              }
+            </div>
+            <div class="field item-category">
+              <label [for]="'item-category-' + i">Category</label>
+              <select [id]="'item-category-' + i" formControlName="category">
+                <option value="" disabled>Choose…</option>
+                @for (category of categories(); track category) {
+                  <option [value]="category">{{ category }}</option>
+                }
+              </select>
+              @if (item.controls.category.touched && item.controls.category.invalid) {
+                <p class="field-error">Choose a category.</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="button-secondary item-remove"
+              [attr.aria-label]="'Remove item ' + (i + 1)"
+              [disabled]="step() === 'saving'"
+              (click)="removeItem(i)"
+            >
+              Remove
+            </button>
+          </div>
+        }
+        <button
+          type="button"
+          class="button-secondary"
+          [disabled]="step() === 'saving'"
+          (click)="addItem()"
+        >
+          Add item
+        </button>
+      </fieldset>
+
+      <p class="difference" [class.difference--off]="!summary().balanced" aria-live="polite">
+        Items: {{ summary().items }} · Total: {{ summary().total }} · Difference:
+        {{ summary().difference }}
+      </p>
+
+      <button type="submit" [disabled]="!canSave()">
+        {{ step() === 'saving' ? 'Saving…' : 'Save' }}
+      </button>
+      @if (saveBlocker(); as reason) {
+        <p class="field-hint">{{ reason }}</p>
+      }
+    </form>
+
+    <div class="actions">
+      <button
+        type="button"
+        class="button-secondary"
+        [disabled]="step() === 'saving'"
+        (click)="chooseAnother()"
+      >
+        Choose another photo
+      </button>
+    </div>
+  }
+</main>

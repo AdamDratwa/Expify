@@ -1,5 +1,10 @@
 <main class="page">
   <h1 class="app-name">Expify</h1>
   <p>Signed in as {{ user()?.email }}</p>
-  <button type="button" (click)="signOut()" [disabled]="pending()">Sign out</button>
+  <div class="actions">
+    <a class="button-link" routerLink="/receipts/new">Add a receipt</a>
+    <button type="button" class="button-secondary" (click)="signOut()" [disabled]="pending()">
+      Sign out
+    </button>
+  </div>
 </main>

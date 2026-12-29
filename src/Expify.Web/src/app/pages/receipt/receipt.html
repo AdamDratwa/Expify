@@ -1,0 +1,46 @@
+<main class="page">
+  <h1 class="app-name">Expify</h1>
+
+  @if (receipt(); as receipt) {
+    <h2>{{ receipt.store ?? 'Unknown store' }}</h2>
+    <dl class="receipt-summary">
+      <dt>Date</dt>
+      <dd>{{ receipt.purchaseDate }}</dd>
+      <dt>Total</dt>
+      <dd>{{ formatAmount(receipt.total) }}</dd>
+    </dl>
+
+    <ul class="receipt-items">
+      @for (item of receipt.items; track $index) {
+        <li>
+          <span class="receipt-item-name">{{ item.name }}</span>
+          <span class="receipt-item-category">{{ item.category }}</span>
+          <span class="receipt-item-price">{{ formatAmount(item.price) }}</span>
+        </li>
+      }
+    </ul>
+
+    <img class="receipt-photo" [src]="photoUrl" alt="Receipt photo" />
+
+    <div class="actions">
+      <a class="button-link" routerLink="/receipts/new">Add another receipt</a>
+      <a class="button-link button-secondary" routerLink="/">Home</a>
+    </div>
+  } @else if (notFound()) {
+    <p class="state-panel">Receipt not found.</p>
+    <div class="actions">
+      <a class="button-link" routerLink="/">Home</a>
+    </div>
+  } @else if (errors().length > 0) {
+    <ul class="form-errors" role="alert">
+      @for (message of errors(); track message) {
+        <li>{{ message }}</li>
+      }
+    </ul>
+    <div class="actions">
+      <a class="button-link" routerLink="/">Home</a>
+    </div>
+  } @else {
+    <p class="state-panel" aria-live="polite">Loading the receipt…</p>
+  }
+</main>

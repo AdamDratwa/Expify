@@ -567,31 +567,31 @@ The agent may verify names only, for example `az webapp config appsettings list 
 
 #### Automated
 
-- [x] 2.1 API builds: `dotnet build Expify.sln`
-- [x] 2.2 All API tests pass, including the new receipt tests: `dotnet test Expify.sln`
-- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none
-- [x] 2.4 Signed out, `POST /api/receipts/extract` returns 401 and `/api/dev/receipts/extract?model=unknown` with a photo still returns 400
+- [x] 2.1 API builds: `dotnet build Expify.sln` — b958189
+- [x] 2.2 All API tests pass, including the new receipt tests: `dotnet test Expify.sln` — b958189
+- [x] 2.3 No vulnerable packages: `dotnet list Expify.sln package --vulnerable --include-transitive` reports none — b958189
+- [x] 2.4 Signed out, `POST /api/receipts/extract` returns 401 and `/api/dev/receipts/extract?model=unknown` with a photo still returns 400 — b958189
 
 #### Manual
 
-- [x] 2.5 Signed in locally, extracting a real receipt returns fields within about 20 s with no model metadata, and saving it writes a photo under `App_Data/receipt-photos/<userId>/` and rows in LocalDB
+- [x] 2.5 Signed in locally, extracting a real receipt returns fields within about 20 s with no model metadata, and saving it writes a photo under `App_Data/receipt-photos/<userId>/` and rows in LocalDB — b958189
 
 ### Phase 3: Angular add-receipt flow
 
 #### Automated
 
-- [ ] 3.1 Frontend tests pass: `npx ng test --watch=false`
-- [ ] 3.2 Production build passes within budgets: `npm run build`
-- [ ] 3.3 Formatting is clean: `npx prettier --check .`
-- [ ] 3.4 API tests still pass: `dotnet test Expify.sln`
+- [x] 3.1 Frontend tests pass: `npx ng test --watch=false`
+- [x] 3.2 Production build passes within budgets: `npm run build`
+- [x] 3.3 Formatting is clean: `npx prettier --check .`
+- [x] 3.4 API tests still pass: `dotnet test Expify.sln`
 
 #### Manual
 
-- [ ] 3.5 "Add a receipt" with a real photo shows "Reading your receipt…", then a filled review form
-- [ ] 3.6 A wrong price shows a non-zero difference and disables Save; fixing it re-enables Save; adding and removing item rows works
-- [ ] 3.7 Saving opens the receipt page with the right fields and photo; a second account opening that URL sees a not-found result
-- [ ] 3.8 With the OpenRouter key removed, extraction shows "We couldn't read this receipt." and "Enter it yourself" saves the receipt with the photo
-- [ ] 3.9 At 360 px every step is usable with no horizontal scroll, and a portrait photo shows upright in the saved receipt
+- [x] 3.5 "Add a receipt" with a real photo shows "Reading your receipt…", then a filled review form
+- [x] 3.6 A wrong price shows a non-zero difference and disables Save; fixing it re-enables Save; adding and removing item rows works
+- [x] 3.7 Saving opens the receipt page with the right fields and photo; a second account opening that URL sees a not-found result
+- [x] 3.8 With the OpenRouter key removed, extraction shows "We couldn't read this receipt." and "Enter it yourself" saves the receipt with the photo
+- [x] 3.9 At 360 px every step is usable with no horizontal scroll, and a portrait photo shows upright in the saved receipt
 
 ### Phase 4: Azure setup, docs and go-live
 
