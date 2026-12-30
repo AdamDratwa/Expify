@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Expify is a personal spending tracker built around receipts. It has an ASP.NET Core Web API on .NET 9 (`src/Expify.Api`) and an Angular 22 frontend (`src/Expify.Web`). Product scope is in @context/foundation/prd.md. Email and password sign-in is built; the receipt features are not yet.
+Expify is a personal spending tracker built around receipts. It has an ASP.NET Core Web API on .NET 9 (`src/Expify.Api`) and an Angular 22 frontend (`src/Expify.Web`). Product scope is in @context/foundation/prd.md. Email and password sign-in and adding a receipt (upload, AI extraction, review, save) are built; the monthly views and limits are not yet.
 
 ## Hard rules
 
@@ -10,6 +10,8 @@ Expify is a personal spending tracker built around receipts. It has an ASP.NET C
 - When working on the frontend, run the API with the `http` launch profile. Under `https`, `UseHttpsRedirection` redirects proxied calls to port 7091 and breaks the proxy.
 - Every endpoint requires a signed-in user unless it is marked `.AllowAnonymous()`. A fallback authorization policy enforces this, so a new endpoint is gated by default. Mark an endpoint anonymous only on purpose. These are anonymous: the health endpoint, register, login, the `/api/{**rest}` 404 fallback and the SPA fallback, plus, in Development only, `/openapi/v1.json` and the extraction spike endpoint. Register and login are also rate-limited per client IP (`Auth:RateLimitPerMinute`, default 10).
 - Migrations apply at app startup, locally and in production. Write them additive and forward-compatible. A failing migration stops the app, and EF Core does not roll schema back.
+- Photo storage must be configured or the app does not start: `Storage:Photos:BlobServiceUri` (production, App Service setting `Storage__Photos__BlobServiceUri`) or `Storage:Photos:LocalPath` (Development and tests). Add any new required setting to App Service before pushing the code that needs it.
+- Every receipt read or write filters by the caller's user id in the query itself, and returns 404, not 403, for another user's receipt. Build photo names on the server (`<userId>/<receiptId>.<ext>`), never from client input.
 - Never commit a production connection string or secret. Production reads the App Service connection string `Expify` (passwordless, managed identity). Only the LocalDB connection string is in `appsettings.Development.json`.
 - Never commit `src/Expify.Api/wwwroot/`. CI generates it from the Angular build, and it is in `.gitignore`.
 - Every push to `master` deploys to production (`https://expify-adr.azurewebsites.net`). Don't push. The user pushes, and does every GitHub web UI action (secrets, re-runs, rollback) by hand; `gh` is not available.
@@ -17,7 +19,7 @@ Expify is a personal spending tracker built around receipts. It has an ASP.NET C
 
 ## Project Structure
 
-- `src/Expify.Api/`: a minimal API. Startup and the endpoint map are in `Program.cs`. The auth endpoints are in `Auth/`, and the EF Core context, `AppUser` and migrations are in `Data/`.
+- `src/Expify.Api/`: a minimal API. Startup and the endpoint map are in `Program.cs`. The auth endpoints are in `Auth/`, the receipt endpoints and save validation in `Receipts/`, the photo store (Blob and local folder) in `Storage/`, the OpenRouter extractor and the fixed category list in `Extraction/`, and the EF Core context, `AppUser`, `Receipt` and migrations in `Data/`.
 - `tests/Expify.Api.Tests/`: xUnit integration tests using `WebApplicationFactory<Program>` against a real SQL Server database.
 - `src/Expify.Web/`: a standalone Angular app. Providers are in `src/app/app.config.ts`, routes in `src/app/app.routes.ts`, auth state, guards and the 401 interceptor in `src/app/auth/`, and pages in `src/app/pages/`.
 - `context/` holds planning docs (`foundation/`) and change records (`changes/`).

@@ -2,12 +2,12 @@
 
 Expify is a personal spending tracker built around receipts. You photograph a receipt, AI reads the store, date, items, categories and total, you check and correct the result, and the saved receipt shows up in a monthly breakdown of spending by category. You can set a monthly limit per category, and the app warns you when a category goes over it.
 
-> **Status:** early development, deployed at <https://expify-adr.azurewebsites.net>. Email and password sign-in works; the other features below are planned for the MVP and are not built yet.
+> **Status:** early development, deployed at <https://expify-adr.azurewebsites.net>. Email and password sign-in works, and you can add a receipt: upload a photo, review the extracted fields and save it. The monthly breakdown and category limits are planned for the MVP and are not built yet.
 
 ## MVP features
 
 - Sign in with email and password; each account sees only its own receipts and photos.
-- Upload a receipt photo and get the extracted fields within about 10 seconds.
+- Upload a receipt photo and get the extracted fields within about 20 seconds.
 - Review and correct every extracted field before saving. Nothing is saved without your review.
 - View the month's spending as a chart, grouped by category, with a total.
 - Set a monthly limit per category and see a warning next to any category that exceeds it.
@@ -21,6 +21,8 @@ Out of scope for the MVP: natural-language questions about spending, email or pu
 | --- | --- | --- |
 | Backend API | ASP.NET Core Web API, .NET 9, ASP.NET Core Identity | [src/Expify.Api](src/Expify.Api) |
 | Database | EF Core 9 on SQL Server (LocalDB locally, Azure SQL in production) | [src/Expify.Api/Data](src/Expify.Api/Data) |
+| Photo storage | Azure Blob Storage through the App Service managed identity (a local folder in Development) | [src/Expify.Api/Storage](src/Expify.Api/Storage) |
+| Receipt extraction | OpenRouter (vision model, alias `gpt`) | [src/Expify.Api/Extraction](src/Expify.Api/Extraction) |
 | API tests | xUnit with `WebApplicationFactory` | [tests/Expify.Api.Tests](tests/Expify.Api.Tests) |
 | Frontend | Angular 22, SCSS, Vitest | [src/Expify.Web](src/Expify.Web) |
 | Hosting | Azure App Service (Linux B1, Poland Central), app `expify-adr` | <https://expify-adr.azurewebsites.net> |
@@ -62,6 +64,14 @@ dotnet run --project src/Expify.Api
 The API listens on `http://localhost:5066` (the `http` launch profile). Use `--launch-profile https` to also serve `https://localhost:7091`. In Development, the OpenAPI document is available at `/openapi/v1.json`.
 
 On startup the API applies any pending EF Core migrations, so the first run creates the LocalDB database `Expify` with the Identity tables. The local connection string is in `src/Expify.Api/appsettings.Development.json`. Production reads the App Service connection string `Expify`; no production connection string is committed.
+
+Receipt photos are stored in `src/Expify.Api/App_Data/receipt-photos` in Development (git-ignored) and in the private `receipts` Blob container in production (`Storage:Photos:BlobServiceUri`). The API does not start unless one of `Storage:Photos:BlobServiceUri` or `Storage:Photos:LocalPath` is set. Reading a receipt needs an OpenRouter key in user secrets:
+
+```bash
+dotnet user-secrets set "Extraction:OpenRouter:ApiKey" "<your key>" --project src/Expify.Api
+```
+
+Without it the API still starts, but every extraction fails with "We couldn't read this receipt." and you can enter the receipt by hand.
 
 Every endpoint requires a signed-in user unless it is marked `AllowAnonymous`. The anonymous ones are health, register, login, the `/api` 404 fallback and the SPA itself, plus, in Development only, the OpenAPI document and the extraction spike endpoint. Register and login together allow 10 requests per minute per client IP (`Auth:RateLimitPerMinute`). Sign in through the frontend, or call `POST /api/auth/register` and `POST /api/auth/login`; the session is the `expify.auth` cookie.
 

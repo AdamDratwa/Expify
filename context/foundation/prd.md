@@ -74,7 +74,7 @@ Primary persona: the user, managing their own personal daily spending. They reac
 # Non-Functional Requirements
 
 - No receipt photo or spending record is visible to anyone other than its owner.
-- After a receipt photo is uploaded, the extracted fields appear within 10 seconds.
+- After a receipt photo is uploaded, the extracted fields appear within 20 seconds.
 - At least 90% of extracted totals match the receipt without correction.
 - The product is usable in a mobile phone browser.
 
