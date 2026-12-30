@@ -27,3 +27,24 @@ public sealed record ReceiptResponse(
     IReadOnlyList<ReceiptItemResponse> Items);
 
 public sealed record ReceiptItemResponse(string Name, decimal Price, string Category);
+
+/// <summary>
+/// The caller's spending in one calendar month of purchase date, as returned by
+/// <c>GET /api/receipts/monthly-summary?month=yyyy-MM</c>. An empty month has a total of 0, a count
+/// of 0 and no categories.
+/// </summary>
+/// <param name="Month"><c>yyyy-MM</c>, as requested.</param>
+/// <param name="Total">Sum of the receipts' totals.</param>
+/// <param name="ReceiptCount">Number of receipts in the month.</param>
+/// <param name="Categories">
+/// Item prices summed per category, largest first, ties in the fixed category order. Categories that
+/// sum to exactly 0 are left out; a negative sum (discount lines) stays and sorts last.
+/// </param>
+public sealed record MonthlySummaryResponse(
+    string Month,
+    string Currency,
+    decimal Total,
+    int ReceiptCount,
+    IReadOnlyList<CategoryAmount> Categories);
+
+public sealed record CategoryAmount(string Category, decimal Amount);

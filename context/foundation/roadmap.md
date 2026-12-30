@@ -42,7 +42,7 @@ The user cannot easily see where their spending goes: the only source is the ban
 | F-01 | extraction-provider-spike | (foundation) an AI vision provider is chosen and proven against the 10 s / 90% targets | —             | NFR latency, NFR accuracy   | done |
 | S-01 | email-password-sign-in    | sign in with email and password and be refused on gated pages when signed out        | —             | FR-001                      | done |
 | S-02 | add-first-receipt         | upload a receipt photo, review and correct the extracted fields, and save it         | S-01, F-01    | FR-002, FR-003, FR-004, US-01 | done |
-| S-03 | monthly-category-view     | see the month's spending as a chart grouped by category, with a total               | S-02          | FR-005, FR-006, FR-007, US-01 | proposed |
+| S-03 | monthly-category-view     | see the month's spending as a chart grouped by category, with a total               | S-02          | FR-005, FR-006, FR-007, US-01 | in-progress |
 | S-04 | category-monthly-limits   | set a monthly limit per category and see a warning next to any category over it     | S-03          | FR-009                      | proposed |
 
 ## Streams
@@ -122,7 +122,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Can the user switch to another month in this view, or only see the current one? The Secondary criterion mentions several months; FR-008 (comparing months) is parked. — Owner: user. Block: no.
 - **Risk:** Comes after capture because it reads only saved receipts; the main risk is a chart that is unreadable on a phone screen.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-04: Set category limits and see over-limit warnings
 

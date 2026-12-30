@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Expify.Api.Extraction;
@@ -9,22 +8,19 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using static Expify.Api.Tests.ReceiptTestHelpers;
 
 namespace Expify.Api.Tests;
 
 public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApiFactory>
 {
-    private const string Password = "correct horse battery";
-
-    // Any bytes do: nothing on the server decodes the image.
-    private static readonly byte[] PhotoBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5];
-
     [Theory]
     [InlineData("POST", "/api/receipts/extract")]
     [InlineData("POST", "/api/receipts")]
     [InlineData("GET", "/api/receipts/7d1f6a52-5b0e-4a51-9d0c-1f8a3c3b2a10")]
     [InlineData("GET", "/api/receipts/7d1f6a52-5b0e-4a51-9d0c-1f8a3c3b2a10/photo")]
     [InlineData("GET", "/api/receipts/categories")]
+    [InlineData("GET", "/api/receipts/monthly-summary?month=2026-12")]
     public async Task Signed_out_calls_return_401(string method, string path)
     {
         using var client = ExpifyApiFactory.CreateApiClient(factory);
@@ -413,31 +409,10 @@ public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApi
             },
         };
 
-    private static MultipartFormDataContent PhotoForm(byte[] bytes, string contentType)
-    {
-        var photo = new ByteArrayContent(bytes);
-        photo.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        return new MultipartFormDataContent { { photo, "photo", "receipt" } };
-    }
-
-    private static Task<HttpResponseMessage> SaveAsync(HttpClient client, object receipt, byte[] photo, string contentType)
-    {
-        var form = PhotoForm(photo, contentType);
-        form.Add(new StringContent(JsonSerializer.Serialize(receipt)), "receipt");
-        return client.PostAsync("/api/receipts", form);
-    }
-
     private Task<HttpClient> SignedInClientAsync() => SignedInClientAsync(factory);
 
-    private static async Task<HttpClient> SignedInClientAsync(WebApplicationFactory<Program> host)
-    {
-        var client = ExpifyApiFactory.CreateApiClient(host);
-        var response = await client.PostAsJsonAsync(
-            "/api/auth/register",
-            new { email = $"user-{Guid.NewGuid():N}@example.test", password = Password });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return client;
-    }
+    private static Task<HttpClient> SignedInClientAsync(WebApplicationFactory<Program> host) =>
+        ReceiptTestHelpers.SignedInClientAsync(host);
 
     // Fails every write the way Blob does when the role or container is missing.
     private sealed class UnavailablePhotoStore : IReceiptPhotoStore
@@ -455,11 +430,4 @@ public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApi
 
     private static async Task<string?> ReadDetailAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
-
-    private static async Task<Dictionary<string, string[]>> ReadErrorsAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return body.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
-    }
 }

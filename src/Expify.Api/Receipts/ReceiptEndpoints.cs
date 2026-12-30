@@ -19,6 +19,7 @@ public static class ReceiptEndpoints
     public const string PhotoTooLargeMessage = "The photo is larger than 10 MB.";
     public const string TooManyExtractsMessage = "Too many receipts at once. Try again in a minute.";
     public const string PhotoNotStoredMessage = "We couldn't store the photo. Try again later.";
+    public const string InvalidMonthMessage = "Use a month in the form yyyy-MM.";
 
     // Rate-limiter policy for extract (configured in Program.cs).
     public const string ExtractRateLimitPolicy = "extract";
@@ -51,6 +52,7 @@ public static class ReceiptEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes))
             .DisableAntiforgery();
         group.MapGet("/categories", () => Results.Ok(ExtractionPrompt.Categories)).WithName("GetReceiptCategories");
+        group.MapGet("/monthly-summary", GetMonthlySummaryAsync).WithName("GetMonthlySummary");
         group.MapGet("/{id:guid}", GetAsync).WithName("GetReceipt");
         group.MapGet("/{id:guid}/photo", GetPhotoAsync).WithName("GetReceiptPhoto");
 
@@ -251,6 +253,90 @@ public static class ReceiptEndpoints
                 receipt.Currency.Trim(),
                 receipt.Total,
                 receipt.Items));
+    }
+
+    // The caller's spending in one calendar month of purchase date. The month always comes from the
+    // client; the server never infers a "current" month. Both queries filter by owner and the
+    // half-open date range in the query itself, which uses the (UserId, PurchaseDate) index.
+    private static async Task<IResult> GetMonthlySummaryAsync(
+        [FromQuery] string? month,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var from = ParseMonth(month);
+        if (from is null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["month"] = [InvalidMonthMessage],
+            });
+        }
+
+        // The year is 2000-2099, so the next month never overflows.
+        var start = from.Value;
+        var end = start.AddMonths(1);
+        var userId = GetUserId(user);
+        var receipts = db.Receipts
+            .AsNoTracking()
+            .Where(r => r.UserId == userId && r.PurchaseDate >= start && r.PurchaseDate < end);
+
+        // Grouped by a constant so count and sum come back in one row; no row means an empty month.
+        var totals = await receipts
+            .GroupBy(r => 1)
+            .Select(g => new { Count = g.Count(), Total = g.Sum(r => r.Total) })
+            .SingleOrDefaultAsync(ct);
+
+        var sums = await receipts
+            .SelectMany(r => r.Items)
+            .GroupBy(i => i.Category)
+            .Select(g => new { Category = g.Key, Amount = g.Sum(i => i.Price) })
+            .ToListAsync(ct);
+
+        // At most one row per fixed category, so ordering is done here.
+        var categories = sums
+            .Where(s => s.Amount != 0)
+            .OrderByDescending(s => s.Amount)
+            .ThenBy(s => CategoryPosition(s.Category))
+            .Select(s => new CategoryAmount(s.Category, s.Amount))
+            .ToList();
+
+        return Results.Ok(new MonthlySummaryResponse(
+            start.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+            ReceiptValidator.Currency,
+            totals?.Total ?? 0m,
+            totals?.Count ?? 0,
+            categories));
+    }
+
+    // Exactly yyyy-MM, year 2000-2099, month 01-12; the first day of that month, or null.
+    private static DateOnly? ParseMonth(string? month)
+    {
+        if (month is not { Length: 7 } || month[4] != '-'
+            || month.AsSpan(0, 4).ContainsAnyExceptInRange('0', '9')
+            || month.AsSpan(5, 2).ContainsAnyExceptInRange('0', '9'))
+        {
+            return null;
+        }
+
+        var year = int.Parse(month.AsSpan(0, 4), CultureInfo.InvariantCulture);
+        var monthNumber = int.Parse(month.AsSpan(5, 2), CultureInfo.InvariantCulture);
+        return year is >= 2000 and <= 2099 && monthNumber is >= 1 and <= 12
+            ? new DateOnly(year, monthNumber, 1)
+            : null;
+    }
+
+    private static int CategoryPosition(string category)
+    {
+        for (var i = 0; i < ExtractionPrompt.Categories.Count; i++)
+        {
+            if (ExtractionPrompt.Categories[i] == category)
+            {
+                return i;
+            }
+        }
+
+        return int.MaxValue;
     }
 
     private static async Task<IResult> GetPhotoAsync(
