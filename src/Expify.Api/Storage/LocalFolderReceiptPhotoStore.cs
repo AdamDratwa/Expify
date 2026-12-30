@@ -26,12 +26,24 @@ public sealed class LocalFolderReceiptPhotoStore : IReceiptPhotoStore
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // CreateNew: a name is used once, for one new receipt (Blob refuses an overwrite too).
-        await using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        // An existing file throws here, before anything is written, and is left alone.
+        var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        try
         {
-            await content.CopyToAsync(file, ct);
-        }
+            await using (file)
+            {
+                await content.CopyToAsync(file, ct);
+            }
 
-        await File.WriteAllTextAsync(path + ContentTypeSuffix, contentType, ct);
+            await File.WriteAllTextAsync(path + ContentTypeSuffix, contentType, ct);
+        }
+        catch
+        {
+            // Like a Blob upload, a save either completes or leaves nothing behind.
+            File.Delete(path);
+            File.Delete(path + ContentTypeSuffix);
+            throw;
+        }
     }
 
     public async Task<(Stream Content, string ContentType)?> OpenReadAsync(string name, CancellationToken ct)
@@ -42,13 +54,21 @@ public sealed class LocalFolderReceiptPhotoStore : IReceiptPhotoStore
             return null;
         }
 
-        var sidecar = path + ContentTypeSuffix;
-        var contentType = File.Exists(sidecar)
-            ? (await File.ReadAllTextAsync(sidecar, ct)).Trim()
-            : "application/octet-stream";
+        // A delete can land between the check above and the opens below; treat that as missing.
+        try
+        {
+            var sidecar = path + ContentTypeSuffix;
+            var contentType = File.Exists(sidecar)
+                ? (await File.ReadAllTextAsync(sidecar, ct)).Trim()
+                : "application/octet-stream";
 
-        Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
-        return (stream, contentType);
+            Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            return (stream, contentType);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     public Task DeleteAsync(string name, CancellationToken ct)
@@ -68,7 +88,9 @@ public sealed class LocalFolderReceiptPhotoStore : IReceiptPhotoStore
         if (string.IsNullOrWhiteSpace(name)
             || Path.IsPathRooted(name)
             || name.Contains('\\')
-            || name.Contains(':'))
+            || name.Contains(':')
+            // That name belongs to another photo's content-type file.
+            || name.EndsWith(ContentTypeSuffix, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException($"Invalid photo name '{name}'.", nameof(name));
         }

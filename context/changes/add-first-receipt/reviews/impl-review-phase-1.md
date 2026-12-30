@@ -50,7 +50,7 @@ Notes:
   - Tradeoff: A Storage outage or slow token fetch stops the app from starting, and the probe needs a test-environment bypass.
   - Confidence: MED — the probe is simple; the effect on startup time and restarts is unmeasured.
   - Blind spot: How the managed identity token fetch behaves during an App Service cold start.
-- **Decision**: PENDING
+- **Decision**: SUPERSEDED — carried into reviews/impl-review.md (full review, 2026-12-30)
 
 ### F2 — Azure packages bring .NET 10 extension libraries into the net9.0 app
 
@@ -60,7 +60,7 @@ Notes:
 - **Location**: src/Expify.Api/Expify.Api.csproj:11-12, 23-25
 - **Detail**: Azure.Core 1.60 pulls 10.0.9 builds of the `Microsoft.Extensions.*` abstractions (Options, Primitives, DI, Logging and Configuration abstractions, and others) and of `System.Diagnostics.DiagnosticSource`. These replace the ASP.NET Core 9 framework's copies at runtime. This is supported, since the packages have net9.0 builds, and the target is still `net9.0`. However, the csproj comment mentions only System.Text.Json, so the 9/10 mix is undocumented.
 - **Fix**: Extend the csproj comment to say that Azure.Core brings in the 10.x `Microsoft.Extensions.*` abstractions, and that the System.Text.Json pin can go once Azure.Core references 10.0.16 or later.
-- **Decision**: PENDING
+- **Decision**: SUPERSEDED — carried into reviews/impl-review.md (full review, 2026-12-30)
 
 ### F3 — The local store can leave partial files, and a read can race with a delete
 
@@ -74,7 +74,7 @@ Notes:
   - A read checks that the file exists and then opens it, so a delete in between throws `FileNotFoundException` and the request fails with 500.
   - A duplicate save throws `IOException` here but `RequestFailedException` (409) in the Blob store.
 - **Fix**: In `SaveAsync`, delete the photo and its content-type file when the write fails. In `OpenReadAsync`, catch `FileNotFoundException` and return null.
-- **Decision**: PENDING
+- **Decision**: SUPERSEDED — carried into reviews/impl-review.md (full review, 2026-12-30)
 
 ### F4 — The local store accepts names ending in `.contenttype`
 
@@ -84,4 +84,4 @@ Notes:
 - **Location**: src/Expify.Api/Storage/LocalFolderReceiptPhotoStore.cs:10, 66-89
 - **Detail**: `Resolve` accepts a name such as `u/r.jpg.contenttype`, which would read or overwrite another photo's content-type file. This is not reachable, because Phase 2 builds every name on the server from the jpeg/png/webp allowlist. The store just shouldn't rely on the caller for it.
 - **Fix**: Make `Resolve` reject names that end with the content-type suffix.
-- **Decision**: PENDING
+- **Decision**: SUPERSEDED — carried into reviews/impl-review.md (full review, 2026-12-30)

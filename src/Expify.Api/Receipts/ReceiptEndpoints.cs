@@ -18,6 +18,7 @@ public static class ReceiptEndpoints
     public const string CouldNotReadMessage = "We couldn't read this receipt.";
     public const string PhotoTooLargeMessage = "The photo is larger than 10 MB.";
     public const string TooManyExtractsMessage = "Too many receipts at once. Try again in a minute.";
+    public const string PhotoNotStoredMessage = "We couldn't store the photo. Try again later.";
 
     // Rate-limiter policy for extract (configured in Program.cs).
     public const string ExtractRateLimitPolicy = "extract";
@@ -176,9 +177,18 @@ public static class ReceiptEndpoints
 
         // Photo first, then the database: a failed insert leaves at worst a short-lived orphan photo,
         // never a receipt without its photo.
-        await using (var image = photo.File.OpenReadStream())
+        try
         {
+            await using var image = photo.File.OpenReadStream();
             await photoStore.SaveAsync(receipt.PhotoName, image, photo.MediaType, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Storage down, a missing container or role, or a failed managed identity sign-in.
+            // Nothing is saved yet, so the user can simply try again.
+            loggerFactory.CreateLogger(typeof(ReceiptEndpoints).FullName!)
+                .LogError(ex, "Could not store photo {PhotoName}", receipt.PhotoName);
+            return Results.Problem(PhotoNotStoredMessage, statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         db.Receipts.Add(receipt);

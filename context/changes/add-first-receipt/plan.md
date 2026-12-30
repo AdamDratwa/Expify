@@ -605,6 +605,7 @@ The agent may verify names only, for example `az webapp config appsettings list 
 
 - [x] 4.4 The Storage account and private `receipts` container exist, the managed identity has Storage Blob Data Contributor, and the three app settings are set (names verified) — 448bb10
 - [x] 4.5 The local re-measure shows ≥ 18/20 exact totals and p95 ≤ 20 s — 448bb10
+  - Not met: 13 receipts (12/13 exact totals, 10/13 within 20 s); risk accepted by the owner, see [extraction-remeasure-decision.md](extraction-remeasure-decision.md).
 - [x] 4.6 The GitHub Actions run for the push is green, including `Test API` and the health smoke test
 - [x] 4.7 On a phone, the live site's add, correct, save and receipt-page flow works, and the photo is a blob under `<userId>/` in `receipts`
 - [x] 4.8 A second account opening the first account's receipt URL on the live site gets the not-found result

@@ -45,6 +45,15 @@ builder.Services.Configure<PhotoStorageOptions>(builder.Configuration.GetSection
 var photoStorage = builder.Configuration.GetSection(PhotoStorageOptions.SectionName).Get<PhotoStorageOptions>();
 if (!string.IsNullOrWhiteSpace(photoStorage?.BlobServiceUri))
 {
+    // A typo here would otherwise surface only on the first save, with health still green.
+    if (!Uri.TryCreate(photoStorage.BlobServiceUri, UriKind.Absolute, out var blobServiceUri)
+        || blobServiceUri.Scheme != Uri.UriSchemeHttps)
+    {
+        throw new InvalidOperationException(
+            "Storage:Photos:BlobServiceUri (App Service setting 'Storage__Photos__BlobServiceUri') must be an " +
+            "absolute https URI such as https://<account>.blob.core.windows.net.");
+    }
+
     builder.Services.AddSingleton<IReceiptPhotoStore, BlobReceiptPhotoStore>();
 }
 else if (!string.IsNullOrWhiteSpace(photoStorage?.LocalPath))
@@ -191,6 +200,14 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseForwardedHeaders();
+
+// Browsers must trust the declared content type, never sniff one: a stored receipt photo is
+// served from this origin, so it must never be rendered as HTML or script.
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

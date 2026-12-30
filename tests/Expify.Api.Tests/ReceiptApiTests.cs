@@ -4,8 +4,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Expify.Api.Extraction;
 using Expify.Api.Receipts;
+using Expify.Api.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Expify.Api.Tests;
 
@@ -211,6 +214,7 @@ public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApi
         Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
         Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
         Assert.Equal(PhotoBytes, await photo.Content.ReadAsByteArrayAsync());
+        Assert.Equal(["nosniff"], photo.Headers.GetValues("X-Content-Type-Options"));
         Assert.True(photo.Headers.CacheControl?.Private);
         Assert.Equal(TimeSpan.FromHours(1), photo.Headers.CacheControl?.MaxAge);
     }
@@ -228,6 +232,35 @@ public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApi
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/receipts/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/receipts/{id}/photo")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/receipts/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Save_returns_503_with_a_plain_message_when_the_photo_cannot_be_stored()
+    {
+        await using var failingStorage = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.AddSingleton<IReceiptPhotoStore, UnavailablePhotoStore>()));
+        using var client = await SignedInClientAsync(failingStorage);
+
+        var response = await SaveAsync(client, ValidReceipt(), PhotoBytes, "image/jpeg");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(ReceiptEndpoints.PhotoNotStoredMessage, await ReadDetailAsync(response));
+        Assert.DoesNotContain(UnavailablePhotoStore.SecretDetail, body);
+    }
+
+    [Theory]
+    [InlineData("not a uri")]
+    [InlineData("http://account.blob.core.windows.net")]
+    public void A_blob_service_uri_that_is_not_absolute_https_stops_startup(string uri)
+    {
+        using var misconfigured = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("Storage:Photos:BlobServiceUri", uri));
+
+        var ex = Assert.ThrowsAny<Exception>(() => misconfigured.CreateClient());
+
+        Assert.Contains("Storage__Photos__BlobServiceUri", ex.ToString());
     }
 
     [Fact]
@@ -404,6 +437,20 @@ public class ReceiptApiTests(ExpifyApiFactory factory) : IClassFixture<ExpifyApi
             new { email = $"user-{Guid.NewGuid():N}@example.test", password = Password });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return client;
+    }
+
+    // Fails every write the way Blob does when the role or container is missing.
+    private sealed class UnavailablePhotoStore : IReceiptPhotoStore
+    {
+        public const string SecretDetail = "AuthorizationPermissionMismatch secret-detail";
+
+        public Task SaveAsync(string name, Stream content, string contentType, CancellationToken ct) =>
+            throw new Azure.RequestFailedException(403, SecretDetail);
+
+        public Task<(Stream Content, string ContentType)?> OpenReadAsync(string name, CancellationToken ct) =>
+            Task.FromResult<(Stream Content, string ContentType)?>(null);
+
+        public Task DeleteAsync(string name, CancellationToken ct) => Task.CompletedTask;
     }
 
     private static async Task<string?> ReadDetailAsync(HttpResponseMessage response) =>
