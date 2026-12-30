@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessages } from '../../auth/api-error';
 import { formatAmount } from '../../receipts/money';
+import { monthLabel } from '../../receipts/month';
 import { Receipt } from '../../receipts/receipt';
 import { ReceiptsService } from '../../receipts/receipts.service';
 
@@ -20,6 +21,12 @@ export class ReceiptPage {
   protected readonly errors = signal<string[]>([]);
   protected readonly photoUrl = this.receipts.photoUrl(this.id);
   protected readonly formatAmount = formatAmount;
+  protected readonly monthLabel = monthLabel;
+
+  /** The `yyyy-MM` month the receipt counts in. */
+  protected receiptMonth(receipt: Receipt): string {
+    return receipt.purchaseDate.slice(0, 7);
+  }
 
   constructor() {
     void this.load();

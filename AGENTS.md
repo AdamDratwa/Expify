@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Expify is a personal spending tracker built around receipts. It has an ASP.NET Core Web API on .NET 9 (`src/Expify.Api`) and an Angular 22 frontend (`src/Expify.Web`). Product scope is in @context/foundation/prd.md. Email and password sign-in and adding a receipt (upload, AI extraction, review, save) are built; the monthly views and limits are not yet.
+Expify is a personal spending tracker built around receipts. It has an ASP.NET Core Web API on .NET 9 (`src/Expify.Api`) and an Angular 22 frontend (`src/Expify.Web`). Product scope is in @context/foundation/prd.md. Email and password sign-in, adding a receipt (upload, AI extraction, review, save) and the monthly breakdown of spending by category are built; category limits are not yet.
 
 ## Hard rules
 
@@ -19,7 +19,7 @@ Expify is a personal spending tracker built around receipts. It has an ASP.NET C
 
 ## Project Structure
 
-- `src/Expify.Api/`: a minimal API. Startup and the endpoint map are in `Program.cs`. The auth endpoints are in `Auth/`, the receipt endpoints and save validation in `Receipts/`, the photo store (Blob and local folder) in `Storage/`, the OpenRouter extractor and the fixed category list in `Extraction/`, and the EF Core context, `AppUser`, `Receipt` and migrations in `Data/`.
+- `src/Expify.Api/`: a minimal API. Startup and the endpoint map are in `Program.cs`. The auth endpoints are in `Auth/`, the receipt endpoints (including the monthly summary) and save validation in `Receipts/`, the photo store (Blob and local folder) in `Storage/`, the OpenRouter extractor and the fixed category list in `Extraction/`, and the EF Core context, `AppUser`, `Receipt` and migrations in `Data/`.
 - `tests/Expify.Api.Tests/`: xUnit integration tests using `WebApplicationFactory<Program>` against a real SQL Server database.
 - `src/Expify.Web/`: a standalone Angular app. Providers are in `src/app/app.config.ts`, routes in `src/app/app.routes.ts`, auth state, guards and the 401 interceptor in `src/app/auth/`, and pages in `src/app/pages/`.
 - `context/` holds planning docs (`foundation/`) and change records (`changes/`).

@@ -241,26 +241,26 @@ None. No schema change; the existing `(UserId, PurchaseDate)` index serves the r
 
 #### Automated
 
-- [x] 1.1 The solution builds with no warnings: `dotnet build Expify.sln`
-- [x] 1.2 All API tests pass, including the new summary tests: `dotnet test Expify.sln`
+- [x] 1.1 The solution builds with no warnings: `dotnet build Expify.sln` — 61faee4
+- [x] 1.2 All API tests pass, including the new summary tests: `dotnet test Expify.sln` — 61faee4
 
 #### Manual
 
-- [x] 1.3 With the API running locally (http profile) and signed in through the frontend, opening `/api/receipts/monthly-summary?month=<a month with saved receipts>` in the browser shows sums that match those receipts
+- [x] 1.3 With the API running locally (http profile) and signed in through the frontend, opening `/api/receipts/monthly-summary?month=<a month with saved receipts>` in the browser shows sums that match those receipts — 61faee4
 
 ### Phase 2: Month view on home and go-live
 
 #### Automated
 
-- [ ] 2.1 The frontend builds within its budgets: `npm run build` in `src/Expify.Web`
-- [ ] 2.2 Frontend tests pass: `npx ng test --watch=false` in `src/Expify.Web`
-- [ ] 2.3 Frontend formatting is clean: `npx prettier --check .` in `src/Expify.Web`
-- [ ] 2.4 API tests still pass: `dotnet test Expify.sln`
+- [x] 2.1 The frontend builds within its budgets: `npm run build` in `src/Expify.Web`
+- [x] 2.2 Frontend tests pass: `npx ng test --watch=false` in `src/Expify.Web`
+- [x] 2.3 Frontend formatting is clean: `npx prettier --check .` in `src/Expify.Web`
+- [x] 2.4 API tests still pass: `dotnet test Expify.sln`
 
 #### Manual
 
-- [ ] 2.5 Locally, on a phone-width browser window, home shows the current month with the total, the receipt count and one bar row per category, largest first, and nothing overflows horizontally
-- [ ] 2.6 Previous/next switch months and update the URL; "next" is disabled on the current month; a month with no receipts shows the empty message
-- [ ] 2.7 Saving a new receipt and following "See <month>" shows it counted in that month's total and category rows, including for a receipt dated in a previous month
-- [ ] 2.8 A second account sees only its own monthly totals
+- [x] 2.5 Locally, on a phone-width browser window, home shows the current month with the total, the receipt count and one bar row per category, largest first, and nothing overflows horizontally
+- [x] 2.6 Previous/next switch months and update the URL; "next" is disabled on the current month; a month with no receipts shows the empty message
+- [x] 2.7 Saving a new receipt and following "See <month>" shows it counted in that month's total and category rows, including for a receipt dated in a previous month
+- [x] 2.8 A second account sees only its own monthly totals
 - [ ] 2.9 After the push, the production site shows the month view for a signed-in account and `/api/health` returns 200

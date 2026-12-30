@@ -24,7 +24,13 @@
 
     <div class="actions">
       <a class="button-link" routerLink="/receipts/new">Add another receipt</a>
-      <a class="button-link button-secondary" routerLink="/">Home</a>
+      <a
+        class="button-link button-secondary"
+        routerLink="/"
+        [queryParams]="{ month: receiptMonth(receipt) }"
+      >
+        See {{ monthLabel(receiptMonth(receipt)) }}
+      </a>
     </div>
   } @else if (notFound()) {
     <p class="state-panel">Receipt not found.</p>

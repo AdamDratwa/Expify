@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Receipt, ReceiptDraft } from './receipt';
+import { MonthlySummary, Receipt, ReceiptDraft } from './receipt';
 
 @Injectable({ providedIn: 'root' })
 export class ReceiptsService {
@@ -36,6 +36,13 @@ export class ReceiptsService {
 
   get(id: string): Promise<Receipt> {
     return firstValueFrom(this.http.get<Receipt>(`/api/receipts/${encodeURIComponent(id)}`));
+  }
+
+  /** The spending summary for one calendar month; `month` is `yyyy-MM`. */
+  monthlySummary(month: string): Promise<MonthlySummary> {
+    return firstValueFrom(
+      this.http.get<MonthlySummary>('/api/receipts/monthly-summary', { params: { month } }),
+    );
   }
 
   photoUrl(id: string): string {

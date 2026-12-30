@@ -34,3 +34,19 @@ export interface Receipt {
   /** In printed order. */
   items: ReceiptItem[];
 }
+
+export interface CategoryAmount {
+  category: string;
+  amount: number;
+}
+
+/** One calendar month of the user's spending, as returned by GET /api/receipts/monthly-summary. */
+export interface MonthlySummary {
+  /** `yyyy-MM`. */
+  month: string;
+  currency: string;
+  total: number;
+  receiptCount: number;
+  /** Categories with spending, largest amount first; negative amounts last. */
+  categories: CategoryAmount[];
+}

@@ -2,7 +2,7 @@
 
 Expify is a personal spending tracker built around receipts. You photograph a receipt, AI reads the store, date, items, categories and total, you check and correct the result, and the saved receipt shows up in a monthly breakdown of spending by category. You can set a monthly limit per category, and the app warns you when a category goes over it.
 
-> **Status:** early development, deployed at <https://expify-adr.azurewebsites.net>. Email and password sign-in works, and you can add a receipt: upload a photo, review the extracted fields and save it. The monthly breakdown and category limits are planned for the MVP and are not built yet.
+> **Status:** early development, deployed at <https://expify-adr.azurewebsites.net>. Email and password sign-in works, you can add a receipt (upload a photo, review the extracted fields and save it), and the home page shows each month's spending broken down by category. Category limits are planned for the MVP and are not built yet.
 
 ## MVP features
 

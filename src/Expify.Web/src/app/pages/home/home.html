@@ -1,6 +1,60 @@
 <main class="page">
   <h1 class="app-name">Expify</h1>
   <p>Signed in as {{ user()?.email }}</p>
+
+  <div class="month-nav">
+    <button
+      type="button"
+      class="button-secondary month-nav-button"
+      (click)="showPrevious()"
+      [disabled]="!canGoBack()"
+      aria-label="Previous month"
+    >
+      ‹
+    </button>
+    <h2 class="month-nav-label">{{ label() }}</h2>
+    <button
+      type="button"
+      class="button-secondary month-nav-button"
+      (click)="showNext()"
+      [disabled]="!canGoForward()"
+      aria-label="Next month"
+    >
+      ›
+    </button>
+  </div>
+
+  @if (summary(); as summary) {
+    @if (summary.receiptCount === 0) {
+      <p class="state-panel">No receipts in {{ label() }}.</p>
+    } @else {
+      <p class="month-summary">
+        <span class="month-summary-total">{{ formatAmount(summary.total) }}</span>
+        <span class="month-summary-count">{{ receiptCountText() }}</span>
+      </p>
+
+      <ul class="month-categories">
+        @for (row of rows(); track row.category) {
+          <li>
+            <span class="month-category-name">{{ row.category }}</span>
+            <span class="month-category-amount">{{ row.amount }}</span>
+            <span class="month-category-bar" aria-hidden="true">
+              <span class="month-category-fill" [style.width.%]="row.percent"></span>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (errors().length > 0) {
+    <ul class="form-errors" role="alert">
+      @for (message of errors(); track message) {
+        <li>{{ message }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="state-panel" aria-live="polite">Loading…</p>
+  }
+
   <div class="actions">
     <a class="button-link" routerLink="/receipts/new">Add a receipt</a>
     <button type="button" class="button-secondary" (click)="signOut()" [disabled]="pending()">
