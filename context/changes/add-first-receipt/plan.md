@@ -599,13 +599,13 @@ The agent may verify names only, for example `az webapp config appsettings list 
 
 - [x] 4.1 Docs updated: `grep -n "20 seconds" context/foundation/prd.md README.md` finds both files — 448bb10
 - [x] 4.2 All local checks still pass: `dotnet test Expify.sln`, `npx ng test --watch=false`, `npm run build` — 448bb10
-- [x] 4.3 After the push, a signed-out `POST https://expify-adr.azurewebsites.net/api/receipts/extract` returns 401, and `/api/health` returns 200
+- [x] 4.3 After the push, a signed-out `POST https://expify-adr.azurewebsites.net/api/receipts/extract` returns 401, and `/api/health` returns 200 — 3f5c197
 
 #### Manual
 
 - [x] 4.4 The Storage account and private `receipts` container exist, the managed identity has Storage Blob Data Contributor, and the three app settings are set (names verified) — 448bb10
 - [x] 4.5 The local re-measure shows ≥ 18/20 exact totals and p95 ≤ 20 s — 448bb10
   - Not met: 13 receipts (12/13 exact totals, 10/13 within 20 s); risk accepted by the owner, see [extraction-remeasure-decision.md](extraction-remeasure-decision.md).
-- [x] 4.6 The GitHub Actions run for the push is green, including `Test API` and the health smoke test
-- [x] 4.7 On a phone, the live site's add, correct, save and receipt-page flow works, and the photo is a blob under `<userId>/` in `receipts`
-- [x] 4.8 A second account opening the first account's receipt URL on the live site gets the not-found result
+- [x] 4.6 The GitHub Actions run for the push is green, including `Test API` and the health smoke test — 3f5c197
+- [x] 4.7 On a phone, the live site's add, correct, save and receipt-page flow works, and the photo is a blob under `<userId>/` in `receipts` — 3f5c197
+- [x] 4.8 A second account opening the first account's receipt URL on the live site gets the not-found result — 3f5c197
