@@ -1,10 +1,10 @@
 ---
 change_id: add-first-receipt
 title: Add first receipt
-status: impl_reviewed
+status: archived
 created: 2026-12-11
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30T12:25:28Z
 ---
 
 ## Notes
